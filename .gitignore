@@ -6,3 +6,6 @@ client/dist/
 
 # MLB Stats API JSON cache (regenerated locally)
 data/mlb_cache/
+
+# NTFS alt stream marker (WSL / downloads)
+*:Zone.Identifier
