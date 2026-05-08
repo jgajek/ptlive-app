@@ -80,6 +80,63 @@ class AggregationResult:
     games_skipped: int = 0
 
 
+def accumulate_boxscore_into(
+    totals: dict[int, PlayerSeasonTotal],
+    box: dict[str, Any],
+) -> None:
+    """Add PP from one MLB Stats API boxscore dict into ``totals`` (mutates in place)."""
+    teams = box.get("teams") or {}
+    for side in ("away", "home"):
+        side_block = teams.get(side) or {}
+        players_map = side_block.get("players") or {}
+
+        for pid in side_block.get("batters") or []:
+            pid = int(pid)
+            key = f"ID{pid}"
+            block = players_map.get(key) or {}
+            batting = (block.get("stats") or {}).get("batting") or {}
+            if not batting:
+                continue
+            bp = score_batter_game(batting)
+            if bp.points == 0 and not _has_plate_appearance(batting):
+                continue
+            label = _player_label(players_map, pid)
+            row = totals.setdefault(pid, PlayerSeasonTotal(player_id=pid, name=label))
+            row.name = label
+            _bump_team_count(row, side_block)
+            row.batting_points += bp.points
+            row.games_batting += 1
+
+        for pid in side_block.get("pitchers") or []:
+            pid = int(pid)
+            key = f"ID{pid}"
+            block = players_map.get(key) or {}
+            pitching = (block.get("stats") or {}).get("pitching") or {}
+            pp = score_pitcher_game(pitching)
+            if pp is None:
+                continue
+            label = _player_label(players_map, pid)
+            row = totals.setdefault(pid, PlayerSeasonTotal(player_id=pid, name=label))
+            row.name = label
+            _bump_team_count(row, side_block)
+            row.pitching_points += pp.points
+            if pp.role == "SP":
+                row.sp_points += pp.points
+                row.games_sp += 1
+            else:
+                row.rp_points += pp.points
+                row.games_rp += 1
+            row.games_pitching += 1
+
+
+def aggregate_boxscore_dicts(boxes: list[dict[str, Any]]) -> AggregationResult:
+    """Sum PP across saved or in-memory boxscore JSON dicts (same rules as season aggregation)."""
+    totals: dict[int, PlayerSeasonTotal] = {}
+    for box in boxes:
+        accumulate_boxscore_into(totals, box)
+    return AggregationResult(players=totals, games_scored=len(boxes), games_skipped=0)
+
+
 def aggregate_season(
     client: MlbStatsClient,
     *,
@@ -97,49 +154,7 @@ def aggregate_season(
             continue
         game_pk = int(game["gamePk"])
         box = client.boxscore(game_pk)
-
-        teams = box.get("teams") or {}
-        for side in ("away", "home"):
-            side_block = teams.get(side) or {}
-            players_map = side_block.get("players") or {}
-
-            for pid in side_block.get("batters") or []:
-                pid = int(pid)
-                key = f"ID{pid}"
-                block = players_map.get(key) or {}
-                batting = (block.get("stats") or {}).get("batting") or {}
-                if not batting:
-                    continue
-                bp = score_batter_game(batting)
-                if bp.points == 0 and not _has_plate_appearance(batting):
-                    continue
-                label = _player_label(players_map, pid)
-                row = totals.setdefault(pid, PlayerSeasonTotal(player_id=pid, name=label))
-                row.name = label
-                _bump_team_count(row, side_block)
-                row.batting_points += bp.points
-                row.games_batting += 1
-
-            for pid in side_block.get("pitchers") or []:
-                pid = int(pid)
-                key = f"ID{pid}"
-                block = players_map.get(key) or {}
-                pitching = (block.get("stats") or {}).get("pitching") or {}
-                pp = score_pitcher_game(pitching)
-                if pp is None:
-                    continue
-                label = _player_label(players_map, pid)
-                row = totals.setdefault(pid, PlayerSeasonTotal(player_id=pid, name=label))
-                row.name = label
-                _bump_team_count(row, side_block)
-                row.pitching_points += pp.points
-                if pp.role == "SP":
-                    row.sp_points += pp.points
-                    row.games_sp += 1
-                else:
-                    row.rp_points += pp.points
-                    row.games_rp += 1
-                row.games_pitching += 1
+        accumulate_boxscore_into(totals, box)
 
         scored += 1
         if limit_games is not None and scored >= limit_games:

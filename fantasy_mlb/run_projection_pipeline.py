@@ -9,6 +9,10 @@ Outputs under data/projections/:
   projections_joined_live.csv, C.csv … RF.csv, DH.csv, SP.csv, RP.csv,
   roster_greedy.csv, roster_linear.csv, roster_optimal.csv (best of the two)
 
+Before overwriting, the previous contents of ``--out-dir`` are copied to
+``data/projections_snapshots/<YYYY-mm-dd_HHMMSS_ffffff>/`` (override with
+``--archive-root``, skip with ``--no-archive``).
+
 Legacy fallbacks: if defaults are missing, uses data/mlb-daily-projections-All.csv and data/pt_card_list.csv.
 """
 
@@ -16,6 +20,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import shutil
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +46,31 @@ LEGACY_ROTOWIRE = Path("data/mlb-daily-projections-All.csv")
 LEGACY_CARDS = Path("data/pt_card_list.csv")
 
 DEFAULT_OUT_DIR = Path("data/projections")
+DEFAULT_ARCHIVE_ROOT = Path("data/projections_snapshots")
 JOINED_NAME = "projections_joined_live.csv"
+
+
+def archive_previous_outputs(
+    out_dir: Path,
+    *,
+    archive_root: Path,
+) -> Path | None:
+    """
+    If ``out_dir`` exists and has any files, copy the whole tree into
+    ``archive_root/<timestamp>/``. Returns the snapshot path, or None if nothing archived.
+    """
+    if not out_dir.is_dir():
+        return None
+    children = [p for p in out_dir.iterdir() if p.name not in (".DS_Store",)]
+    if not children:
+        return None
+    archive_root.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S_%f")
+    dest = archive_root / stamp
+    assert not dest.exists()
+    shutil.copytree(out_dir, dest)
+    print(f"Archived previous outputs → {dest}")
+    return dest
 
 
 def _resolve_input(path: Path, legacy: Path, label: str) -> Path:
@@ -67,7 +97,12 @@ def run_pipeline(
     cards: Path,
     out_dir: Path,
     season: int,
+    archive: bool = True,
+    archive_root: Path | None = None,
 ) -> None:
+    if archive:
+        root = archive_root if archive_root is not None else DEFAULT_ARCHIVE_ROOT
+        archive_previous_outputs(out_dir, archive_root=root)
     out_dir.mkdir(parents=True, exist_ok=True)
     joined_path = out_dir / JOINED_NAME
 
@@ -113,6 +148,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--rotowire", type=Path, default=DEFAULT_ROTOWIRE)
     ap.add_argument("--cards", type=Path, default=DEFAULT_CARDS)
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    ap.add_argument(
+        "--archive-root",
+        type=Path,
+        default=DEFAULT_ARCHIVE_ROOT,
+        help=f"Parent directory for timestamped snapshots (default: {DEFAULT_ARCHIVE_ROOT}).",
+    )
+    ap.add_argument(
+        "--no-archive",
+        action="store_true",
+        help="Do not copy previous --out-dir contents before writing.",
+    )
     ap.add_argument("--season", type=int, default=2026)
     args = ap.parse_args(argv)
 
@@ -123,7 +169,14 @@ def main(argv: list[str] | None = None) -> int:
         print(e)
         return 1
 
-    run_pipeline(rotowire=rw, cards=cd, out_dir=args.out_dir, season=args.season)
+    run_pipeline(
+        rotowire=rw,
+        cards=cd,
+        out_dir=args.out_dir,
+        season=args.season,
+        archive=not args.no_archive,
+        archive_root=args.archive_root,
+    )
     return 0
 
 
