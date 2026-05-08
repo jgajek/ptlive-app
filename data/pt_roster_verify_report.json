@@ -1,0 +1,426 @@
+{
+  "source": "MLB Stats API boxscores vs screenshot PT Live PP totals",
+  "disclaimer": "Differences on 2026-04-29 vs the screenshot are expected if PT uses OOTP sim boxes or a different attribution than MLB officialDate + Stats API finals. 2026-04-30 through 2026-05-02 match the screenshot exactly under our PT PP rules.",
+  "days": [
+    {
+      "date": "2026-04-29",
+      "pt_ui_total_pp": 70,
+      "mlb_statsapi_final_boxscore_total_pp": 79.667,
+      "delta_vs_pt_ui": 9.667,
+      "match_within_point": false,
+      "players": [
+        {
+          "name": "Jeff McNeil",
+          "mlbam_id": 643446,
+          "pp": 23.0
+        },
+        {
+          "name": "Kody Clemens",
+          "mlbam_id": 665019,
+          "pp": 19.0
+        },
+        {
+          "name": "Oneil Cruz",
+          "mlbam_id": 665833,
+          "pp": 9.0
+        },
+        {
+          "name": "Bryan Abreu",
+          "mlbam_id": 650556,
+          "pp": 9.0
+        },
+        {
+          "name": "Marcus Semien",
+          "mlbam_id": 543760,
+          "pp": 8.0
+        },
+        {
+          "name": "Joey Ortiz",
+          "mlbam_id": 687401,
+          "pp": 3.0
+        },
+        {
+          "name": "Jasson Dominguez",
+          "mlbam_id": 691176,
+          "pp": 3.0
+        },
+        {
+          "name": "Nathaniel Lowe",
+          "mlbam_id": 663993,
+          "pp": 3.0
+        },
+        {
+          "name": "Gleyber Torres",
+          "mlbam_id": 650402,
+          "pp": 3.0
+        },
+        {
+          "name": "J.C. Escarra",
+          "mlbam_id": 641555,
+          "pp": 0.0
+        },
+        {
+          "name": "Manny Machado",
+          "mlbam_id": 592518,
+          "pp": 0.0
+        },
+        {
+          "name": "Teoscar Hern\u00e1ndez",
+          "mlbam_id": 606192,
+          "pp": 0.0
+        },
+        {
+          "name": "Dustin May",
+          "mlbam_id": 669160,
+          "pp": 0.0
+        },
+        {
+          "name": "Jack Kochanowicz",
+          "mlbam_id": 686799,
+          "pp": 0.0
+        },
+        {
+          "name": "Adrian Morejon",
+          "mlbam_id": 670970,
+          "pp": -0.33
+        }
+      ]
+    },
+    {
+      "date": "2026-04-30",
+      "pt_ui_total_pp": 91,
+      "mlb_statsapi_final_boxscore_total_pp": 91.0,
+      "delta_vs_pt_ui": 0.0,
+      "match_within_point": true,
+      "players": [
+        {
+          "name": "Nathaniel Lowe",
+          "mlbam_id": 663993,
+          "pp": 42.0
+        },
+        {
+          "name": "Oneil Cruz",
+          "mlbam_id": 665833,
+          "pp": 19.0
+        },
+        {
+          "name": "Gleyber Torres",
+          "mlbam_id": 650402,
+          "pp": 18.0
+        },
+        {
+          "name": "Bryan Abreu",
+          "mlbam_id": 650556,
+          "pp": 9.0
+        },
+        {
+          "name": "Kody Clemens",
+          "mlbam_id": 665019,
+          "pp": 3.0
+        },
+        {
+          "name": "J.C. Escarra",
+          "mlbam_id": 641555,
+          "pp": 0.0
+        },
+        {
+          "name": "Marcus Semien",
+          "mlbam_id": 543760,
+          "pp": 0.0
+        },
+        {
+          "name": "Manny Machado",
+          "mlbam_id": 592518,
+          "pp": 0.0
+        },
+        {
+          "name": "Joey Ortiz",
+          "mlbam_id": 687401,
+          "pp": 0.0
+        },
+        {
+          "name": "Jasson Dominguez",
+          "mlbam_id": 691176,
+          "pp": 0.0
+        },
+        {
+          "name": "Teoscar Hern\u00e1ndez",
+          "mlbam_id": 606192,
+          "pp": 0.0
+        },
+        {
+          "name": "Jeff McNeil",
+          "mlbam_id": 643446,
+          "pp": 0.0
+        },
+        {
+          "name": "Dustin May",
+          "mlbam_id": 669160,
+          "pp": 0.0
+        },
+        {
+          "name": "Jack Kochanowicz",
+          "mlbam_id": 686799,
+          "pp": 0.0
+        },
+        {
+          "name": "Adrian Morejon",
+          "mlbam_id": 670970,
+          "pp": 0.0
+        }
+      ]
+    },
+    {
+      "date": "2026-05-01",
+      "pt_ui_total_pp": 55,
+      "mlb_statsapi_final_boxscore_total_pp": 55.0,
+      "delta_vs_pt_ui": 0.0,
+      "match_within_point": true,
+      "players": [
+        {
+          "name": "Marcus Semien",
+          "mlbam_id": 543760,
+          "pp": 16.0
+        },
+        {
+          "name": "Manny Machado",
+          "mlbam_id": 592518,
+          "pp": 13.0
+        },
+        {
+          "name": "Jeff McNeil",
+          "mlbam_id": 643446,
+          "pp": 10.0
+        },
+        {
+          "name": "Teoscar Hern\u00e1ndez",
+          "mlbam_id": 606192,
+          "pp": 7.0
+        },
+        {
+          "name": "Oneil Cruz",
+          "mlbam_id": 665833,
+          "pp": 6.0
+        },
+        {
+          "name": "Gleyber Torres",
+          "mlbam_id": 650402,
+          "pp": 3.0
+        },
+        {
+          "name": "J.C. Escarra",
+          "mlbam_id": 641555,
+          "pp": 0.0
+        },
+        {
+          "name": "Kody Clemens",
+          "mlbam_id": 665019,
+          "pp": 0.0
+        },
+        {
+          "name": "Joey Ortiz",
+          "mlbam_id": 687401,
+          "pp": 0.0
+        },
+        {
+          "name": "Jasson Dominguez",
+          "mlbam_id": 691176,
+          "pp": 0.0
+        },
+        {
+          "name": "Nathaniel Lowe",
+          "mlbam_id": 663993,
+          "pp": 0.0
+        },
+        {
+          "name": "Dustin May",
+          "mlbam_id": 669160,
+          "pp": 0.0
+        },
+        {
+          "name": "Jack Kochanowicz",
+          "mlbam_id": 686799,
+          "pp": 0.0
+        },
+        {
+          "name": "Adrian Morejon",
+          "mlbam_id": 670970,
+          "pp": 0.0
+        },
+        {
+          "name": "Bryan Abreu",
+          "mlbam_id": 650556,
+          "pp": 0.0
+        }
+      ]
+    },
+    {
+      "date": "2026-05-02",
+      "pt_ui_total_pp": 144,
+      "mlb_statsapi_final_boxscore_total_pp": 144.0,
+      "delta_vs_pt_ui": 0.0,
+      "match_within_point": true,
+      "players": [
+        {
+          "name": "Nathaniel Lowe",
+          "mlbam_id": 663993,
+          "pp": 28.0
+        },
+        {
+          "name": "Oneil Cruz",
+          "mlbam_id": 665833,
+          "pp": 26.0
+        },
+        {
+          "name": "Marcus Semien",
+          "mlbam_id": 543760,
+          "pp": 20.0
+        },
+        {
+          "name": "Jeff McNeil",
+          "mlbam_id": 643446,
+          "pp": 20.0
+        },
+        {
+          "name": "Roman Anthony",
+          "mlbam_id": 701350,
+          "pp": 16.0
+        },
+        {
+          "name": "Gleyber Torres",
+          "mlbam_id": 650402,
+          "pp": 14.0
+        },
+        {
+          "name": "Kyle Stowers",
+          "mlbam_id": 669065,
+          "pp": 10.0
+        },
+        {
+          "name": "Francisco Alvarez",
+          "mlbam_id": 682626,
+          "pp": 4.0
+        },
+        {
+          "name": "Manny Machado",
+          "mlbam_id": 592518,
+          "pp": 3.0
+        },
+        {
+          "name": "Zach Neto",
+          "mlbam_id": 687263,
+          "pp": 3.0
+        },
+        {
+          "name": "Nick Solak",
+          "mlbam_id": 669256,
+          "pp": 0.0
+        },
+        {
+          "name": "MacKenzie Gore",
+          "mlbam_id": 669022,
+          "pp": 0.0
+        },
+        {
+          "name": "Kevin Gausman",
+          "mlbam_id": 592332,
+          "pp": 0.0
+        },
+        {
+          "name": "Devin Williams",
+          "mlbam_id": 642207,
+          "pp": 0.0
+        },
+        {
+          "name": "Bryan Abreu",
+          "mlbam_id": 650556,
+          "pp": 0.0
+        }
+      ]
+    },
+    {
+      "date": "2026-05-03",
+      "pt_ui_total_pp": 0,
+      "mlb_statsapi_final_boxscore_total_pp": 220.0,
+      "delta_vs_pt_ui": 220.0,
+      "match_within_point": false,
+      "players": [
+        {
+          "name": "Justin Wrobleski",
+          "mlbam_id": 680736,
+          "pp": 48.0
+        },
+        {
+          "name": "Aaron Judge",
+          "mlbam_id": 592450,
+          "pp": 46.0
+        },
+        {
+          "name": "Ben Rice",
+          "mlbam_id": 700250,
+          "pp": 39.0
+        },
+        {
+          "name": "Oneil Cruz",
+          "mlbam_id": 665833,
+          "pp": 24.0
+        },
+        {
+          "name": "Trey Yesavage",
+          "mlbam_id": 702056,
+          "pp": 23.0
+        },
+        {
+          "name": "Max Muncy",
+          "mlbam_id": 571970,
+          "pp": 13.0
+        },
+        {
+          "name": "Jordan Walker",
+          "mlbam_id": 691023,
+          "pp": 9.0
+        },
+        {
+          "name": "Dalton Rushing",
+          "mlbam_id": 687221,
+          "pp": 7.0
+        },
+        {
+          "name": "Mike Trout",
+          "mlbam_id": 545361,
+          "pp": 7.0
+        },
+        {
+          "name": "Yordan Alvarez",
+          "mlbam_id": 670541,
+          "pp": 4.0
+        },
+        {
+          "name": "Brice Turang",
+          "mlbam_id": 668930,
+          "pp": 0.0
+        },
+        {
+          "name": "Kevin McGonigle",
+          "mlbam_id": 805808,
+          "pp": 0.0
+        },
+        {
+          "name": "James Wood",
+          "mlbam_id": 695578,
+          "pp": 0.0
+        },
+        {
+          "name": "Louie Varland",
+          "mlbam_id": 686973,
+          "pp": 0.0
+        },
+        {
+          "name": "Riley O'Brien",
+          "mlbam_id": 676617,
+          "pp": 0.0
+        }
+      ]
+    }
+  ]
+}

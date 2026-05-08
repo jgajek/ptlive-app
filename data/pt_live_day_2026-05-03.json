@@ -1,0 +1,92 @@
+{
+  "date": "2026-05-03",
+  "pt_ui_total_pp_at_lock": 0,
+  "mlb_statsapi_total_pp_final_games_only": 220.0,
+  "pending_non_final_games": [
+    {
+      "gamePk": 824285,
+      "detailedState": "In Progress",
+      "abstractGameState": "Live",
+      "matchup": "Texas Rangers @ Detroit Tigers"
+    }
+  ],
+  "players": [
+    {
+      "name": "Justin Wrobleski",
+      "mlbam_id": 680736,
+      "pp": 48.0
+    },
+    {
+      "name": "Aaron Judge",
+      "mlbam_id": 592450,
+      "pp": 46.0
+    },
+    {
+      "name": "Ben Rice",
+      "mlbam_id": 700250,
+      "pp": 39.0
+    },
+    {
+      "name": "Oneil Cruz",
+      "mlbam_id": 665833,
+      "pp": 24.0
+    },
+    {
+      "name": "Trey Yesavage",
+      "mlbam_id": 702056,
+      "pp": 23.0
+    },
+    {
+      "name": "Max Muncy",
+      "mlbam_id": 571970,
+      "pp": 13.0
+    },
+    {
+      "name": "Jordan Walker",
+      "mlbam_id": 691023,
+      "pp": 9.0
+    },
+    {
+      "name": "Dalton Rushing",
+      "mlbam_id": 687221,
+      "pp": 7.0
+    },
+    {
+      "name": "Mike Trout",
+      "mlbam_id": 545361,
+      "pp": 7.0
+    },
+    {
+      "name": "Yordan Alvarez",
+      "mlbam_id": 670541,
+      "pp": 4.0
+    },
+    {
+      "name": "Brice Turang",
+      "mlbam_id": 668930,
+      "pp": 0.0
+    },
+    {
+      "name": "Kevin McGonigle",
+      "mlbam_id": 805808,
+      "pp": 0.0
+    },
+    {
+      "name": "James Wood",
+      "mlbam_id": 695578,
+      "pp": 0.0
+    },
+    {
+      "name": "Louie Varland",
+      "mlbam_id": 686973,
+      "pp": 0.0
+    },
+    {
+      "name": "Riley O'Brien",
+      "mlbam_id": 676617,
+      "pp": 0.0
+    }
+  ],
+  "scoring": "fantasy_mlb.scoring (PT Live PP rules)",
+  "note": "PT UI often shows 0 until the competition day locks / games finish. This file is MLB Stats API truth using **Final** boxscores only; rerun after all games go final to include the last game(s)."
+}
