@@ -275,6 +275,26 @@ def expected_sp_strikeout_bonus_10plus_binomial(*, ip: float, h: float, bb: floa
     return 40.0 * prob_ge_10
 
 
+def reliever_decision_projection_pp(w: float, sv: float, hld: float) -> tuple[float, dict[str, float]]:
+    """
+    Expected PP from W / SV / HD for a reliever day.
+
+    Rotowire exports fractional ``W``, ``SV``, ``HLD`` as expectations. At most **one**
+    of the three can occur in a single appearance, so treat them as shares of one
+    decision-mass: scale by ``1 / max(w + sv + hld, 1)`` when the sum exceeds 1.
+    """
+    w = max(0.0, float(w))
+    sv = max(0.0, float(sv))
+    hld = max(0.0, float(hld))
+    s = w + sv + hld
+    if s <= 0.0:
+        return 0.0, {"win": 0.0, "save": 0.0, "hold": 0.0}
+    scale = 1.0 / max(s, 1.0)
+    wn, svn, hldn = w * scale, sv * scale, hld * scale
+    parts = {"win": wn * 12.0, "save": svn * 35.0, "hold": hldn * 20.0}
+    return sum(parts.values()), parts
+
+
 def projected_pitcher_pp(row: list[str], *, is_sp: bool) -> tuple[float, dict[str, float]]:
     ip = _f(row, I_PIT_IP)
     outs = decimal_ip_to_outs(ip)
@@ -296,9 +316,18 @@ def projected_pitcher_pp(row: list[str], *, is_sp: bool) -> tuple[float, dict[st
             ip=ip, h=pit_h, bb=bb, k=k
         )
     else:
-        parts["win"] = w * 12
-        parts["save"] = sv * 35
-        parts["hold"] = hld * 20
+        # RP: Rotowire sometimes projects bulk/openers with starter-like IP but still
+        # carries SV/HLD mass from a generic reliever model — not applicable once IP is high.
+        w_use, sv_use, hld_use = w, sv, hld
+        if ip >= 3.0:
+            sv_use, hld_use = 0.0, 0.0
+            # SP-style win (5+ IP) is the only decision path here; below 5 IP, ignore projected W.
+            if ip < 5.0:
+                w_use = 0.0
+        _, dec_parts = reliever_decision_projection_pp(w_use, sv_use, hld_use)
+        parts["win"] = dec_parts["win"]
+        parts["save"] = dec_parts["save"]
+        parts["hold"] = dec_parts["hold"]
         parts["strikeouts"] = k * 3
     return sum(parts.values()), parts
 
