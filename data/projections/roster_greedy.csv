@@ -1,17 +1,17 @@
 slot,player_name,brefid,otp_franchise,live_rating,tier,proj_pp_slot,live_position,rw_team,rw_opp
-C,Shea Langeliers,langesh01,OAK,81,gold,18.0231,2,ATH,@BAL
-1B,Josh Naylor,naylojo01,SEA,69,bronze,18.2907,3,SEA,@CWS
-2B,Bryson Stott,stottbr01,PHI,65,bronze,17.8793,4,PHI,vs COL
-3B,Kazuma Okamoto,okamoka01,TOR,74,silver,16.7024,5,TOR,vs LAA
-SS,Trea Turner,turnetr01,PHI,79,silver,20.5148,6,PHI,vs COL
-LF,Taylor Ward,wardta01,BAL,75,silver,19.746,7,BAL,vs ATH
-CF,Julio Rodriguez,rodriju01,SEA,85,gold,19.8607,8,SEA,@CWS
-RF,Aaron Judge,judgeaa01,NYA,100,perfect,22.5366,9,NYY,@MIL
-DH,Juan Soto,sotoju01,NYM,100,perfect,21.1557,9,NYM,@ARI
-UTIL1,Kyle Schwarber,schwaky01,PHI,91,diamond,24.293,7,PHI,vs COL
-UTIL2,Pete Alonso,alonspe01,BAL,87,gold,19.6163,3,BAL,vs ATH
-SP1,Jacob Misiorowski,misioja01,MIL,94,diamond,59.9154,1,MIL,vs NYY
-SP2,Dylan Cease,ceasedy01,TOR,94,diamond,48.0034,1,TOR,vs LAA
-RP1,Mason Englert,englema01,TBD,71,silver,37.923,1,TB,@BOS
-RP2,Ben Brown,brownbe02,CHC,81,gold,48.8031,1,CHC,@TEX
-__TOTAL__,,,,,,413.2635,,,
+C,Shea Langeliers,langesh01,OAK,81,gold,18.6436,2,ATH,@BAL
+1B,Bryce Harper,harpebr03,PHI,95,diamond,19.8587,3,PHI,vs COL
+2B,Edmundo Sosa,sosaed01,PHI,67,bronze,17.7495,4,PHI,vs COL
+3B,Alec Bohm,bohmal01,PHI,68,bronze,17.6637,5,PHI,vs COL
+SS,Trea Turner,turnetr01,PHI,79,silver,21.0968,6,PHI,vs COL
+LF,Jarren Duran,duranja01,BOS,70,silver,18.5169,7,BOS,vs TB
+CF,Julio Rodriguez,rodriju01,SEA,85,gold,20.6873,8,SEA,@CWS
+RF,Aaron Judge,judgeaa01,NYA,100,perfect,24.6314,9,NYY,@MIL
+DH,CJ Abrams,abramcj01,WSN,66,bronze,18.9625,6,WSH,@MIA
+UTIL1,Kyle Schwarber,schwaky01,PHI,91,diamond,22.1586,7,PHI,vs COL
+UTIL2,George Springer,springe01,TOR,80,gold,19.9604,9,TOR,vs LAA
+SP1,Trey Yesavage,yesavtr01,TOR,79,silver,39.9283,1,TOR,vs LAA
+SP2,Blake Snell,snellbl01,LAD,99,diamond,42.6984,1,LAD,vs ATL
+RP1,Jhoan Duran,duranjh01,PHI,100,perfect,15.975,1,PHI,vs COL
+RP2,Andres Munoz,munozan01,SEA,88,gold,14.0754,1,SEA,@CWS
+__TOTAL__,,,,,,332.6065,,,
