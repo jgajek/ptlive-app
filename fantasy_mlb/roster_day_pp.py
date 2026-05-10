@@ -40,6 +40,8 @@ def schedule_date(client: MlbStatsClient, *, date_iso: str) -> list[dict[str, An
 # PT / game UI nicknames → Stats API legal names
 DISPLAY_ALIASES: dict[str, str] = {
     "Louie Varland": "Louis Varland",
+    # PT / exports often say "Bobby Witt"; Stats API also lists Sr. as "Bobby Witt".
+    "Bobby Witt": "Bobby Witt Jr.",
 }
 
 
