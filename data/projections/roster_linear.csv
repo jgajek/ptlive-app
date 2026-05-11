@@ -1,17 +1,17 @@
 slot,player_name,brefid,otp_franchise,live_rating,tier,proj_pp_slot,live_position,rw_team,rw_opp
-C,Shea Langeliers,langesh01,OAK,81,gold,20.1958,2,ATH,@BAL
-1B,Alec Burleson,burleal01,STL,72,silver,18.3584,3,STL,@SD
-2B,Xavier Edwards,edwarxa01,FLA,76,silver,19.2418,4,MIA,vs WSH
-3B,Manny Machado,machama01,SDP,75,silver,17.8946,5,SD,vs STL
-SS,Trea Turner,turnetr01,PHI,79,silver,20.0061,6,PHI,vs COL
-LF,Jarren Duran,duranja01,BOS,70,silver,18.5471,7,BOS,vs TB
-CF,Jackson Merrill,merrija01,SDP,80,gold,20.0971,8,SD,vs STL
-RF,Kyle Tucker,tuckeky01,LAD,89,gold,18.4073,9,LAD,vs ATL
-DH,Pete Alonso,alonspe01,BAL,87,gold,19.6652,3,BAL,vs ATH
-UTIL1,Kyle Schwarber,schwaky01,PHI,91,diamond,24.6201,7,PHI,vs COL
-UTIL2,Nick Kurtz,kurtzni01,OAK,100,perfect,23.0909,3,ATH,@BAL
-SP1,Logan Gilbert,gilbelo01,SEA,93,diamond,42.9011,1,SEA,@CWS
-SP2,Cristopher Sanchez,sanchcr01,PHI,93,diamond,46.6098,1,PHI,vs COL
-RP1,Kai-Wei Teng,tengka01,HOU,63,bronze,29.2468,1,HOU,@CIN
-RP2,Jhoan Duran,duranjh01,PHI,100,perfect,17.7093,1,PHI,vs COL
-__TOTAL__,,,,,,356.5915,,,
+C,Cal Raleigh,raleica01,SEA,97,diamond,18.41,2,SEA,@HOU
+1B,Ben Rice,ricebe01,NYA,88,gold,21.787,3,NYY,@BAL
+2B,Jazz Chisholm,chishja01,NYA,87,gold,18.2403,4,NYY,@BAL
+3B,Amed Rosario,rosaram01,NYA,58,iron,14.8156,5,NYY,@BAL
+SS,Zach Neto,netoza01,ANA,78,silver,17.346,6,LAA,@CLE
+LF,Taylor Ward,wardta01,BAL,75,silver,19.2459,7,BAL,vs NYY
+CF,Julio Rodriguez,rodriju01,SEA,85,gold,19.6779,8,SEA,@HOU
+RF,Aaron Judge,judgeaa01,NYA,100,perfect,29.8097,9,NYY,@BAL
+DH,Shohei Ohtani,ohtansh01,LAD,100,perfect,22.9369,10,LAD,vs SF
+UTIL1,Cody Bellinger,bellico01,NYA,79,silver,20.8617,7,NYY,@BAL
+UTIL2,Josh Naylor,naylojo01,SEA,69,bronze,19.0179,3,SEA,@HOU
+SP1,Nathan Eovaldi,eovalna01,TEX,74,silver,36.1341,1,TEX,vs ARI
+SP2,George Kirby,kirbyge01,SEA,94,diamond,37.1963,1,SEA,@HOU
+RP1,Andres Munoz,munozan01,SEA,88,gold,13.8851,1,SEA,@HOU
+RP2,Cade Smith,smithca06,CLE,95,diamond,13.646,1,CLE,vs LAA
+__TOTAL__,,,,,,323.0103,,,
