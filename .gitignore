@@ -1,17 +1,5 @@
 .venv/
 __pycache__/
 *.pyc
-client/node_modules/
-client/dist/
-
-# MLB Stats API JSON cache (regenerated locally)
-data/mlb_cache/
-
-# Timestamped pipeline snapshots (local history; remove from .gitignore to track)
-data/projections_snapshots/
-
-# MLB actuals pulls (optional: remove to version snapshots for analysis)
-data/actuals/
-
-# NTFS alt stream marker (WSL / downloads)
-*:Zone.Identifier
+.env
+.ssh-session/

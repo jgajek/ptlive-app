@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Git post-receive hook for the Oracle VM bare repo (~/pt-live.git/hooks/post-receive).
+# Checkout only — images are loaded by ptlive-app/scripts/deploy.sh from your laptop.
+#
+# Install once on the VM:
+#   cp ~/pt-live/deploy/post-receive ~/pt-live.git/hooks/post-receive
+#   chmod +x ~/pt-live.git/hooks/post-receive
+
+set -euo pipefail
+
+GIT_DIR="${GIT_DIR:-/home/ubuntu/pt-live.git}"
+WORK_TREE="${WORK_TREE:-/home/ubuntu/pt-live}"
+LOG="${PTLIVE_DEPLOY_LOG:-/home/ubuntu/pt-live-deploy.log}"
+DEPLOY_BRANCH="${PTLIVE_GIT_BRANCH:-main}"
+
+log() {
+  echo "[$(date -Is)] $*" | tee -a "$LOG"
+}
+
+deploy=0
+while read -r _oldrev _newrev refname; do
+  if [[ "$refname" == "refs/heads/${DEPLOY_BRANCH}" ]]; then
+    deploy=1
+  fi
+done
+
+if [[ "$deploy" -ne 1 ]]; then
+  log "Push ignored (not ${DEPLOY_BRANCH})."
+  exit 0
+fi
+
+log "Checkout started: branch=${DEPLOY_BRANCH}"
+mkdir -p "$WORK_TREE"
+git --git-dir="$GIT_DIR" --work-tree="$WORK_TREE" checkout -f "$DEPLOY_BRANCH"
+log "Checkout complete. Images deploy via: cd ptlive-app && ./scripts/deploy.sh (from laptop)"

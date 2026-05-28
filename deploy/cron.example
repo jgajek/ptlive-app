@@ -1,0 +1,19 @@
+# Example crontab for ubuntu@Oracle VM (crontab -e).
+# Paths assume repo at /home/ubuntu/pt-live.
+#
+# Hub sync + boxscores daily; Savant daily (stops app briefly); H2H weekly Sunday.
+
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# 05:00 — MLB hub (teams, rosters, transactions)
+0 5 * * * cd /home/ubuntu/pt-live/ptlive-app && ./scripts/batch-sync.sh hub >> /home/ubuntu/pt-live-batch.log 2>&1
+
+# 05:30 — yesterday + today boxscores
+30 5 * * * cd /home/ubuntu/pt-live/ptlive-app && ./scripts/batch-sync.sh boxscores >> /home/ubuntu/pt-live-batch.log 2>&1
+
+# 06:00 — Baseball Savant (stop api/web first on 1 GB RAM)
+0 6 * * * cd /home/ubuntu/pt-live/ptlive-app && PTLIVE_BATCH_STOP_APP=1 ./scripts/batch-sync.sh savant >> /home/ubuntu/pt-live-batch.log 2>&1
+
+# 07:00 Sunday — H2H matchup grid precompute
+0 7 * * 0 cd /home/ubuntu/pt-live/ptlive-app && PTLIVE_BATCH_STOP_APP=1 ./scripts/batch-sync.sh h2h >> /home/ubuntu/pt-live-batch.log 2>&1

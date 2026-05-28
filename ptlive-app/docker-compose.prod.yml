@@ -1,0 +1,81 @@
+# Production overrides for 1 OCPU / 1 GB Oracle VM.
+# Use: docker compose -f docker-compose.yml -f docker-compose.prod.yml …
+#
+# Images are built on your laptop and loaded on the VM (see scripts/deploy.sh).
+# Do not run `docker compose build` on the VM.
+
+services:
+  db:
+    ports: !reset []
+    command: >
+      postgres
+      -c shared_buffers=64MB
+      -c effective_cache_size=256MB
+      -c work_mem=4MB
+      -c maintenance_work_mem=64MB
+      -c max_connections=20
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  migrate:
+    image: ptlive-api:prod
+    build: !reset null
+
+  api:
+    image: ptlive-api:prod
+    build: !reset null
+    ports: !reset []
+    environment:
+      PTLIVE_RUN_MIGRATE: "0"
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
+  web:
+    image: ptlive-web:prod
+    build: !reset null
+    ports: !reset []
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PTLIVE_DOMAIN: ${PTLIVE_DOMAIN:?Set PTLIVE_DOMAIN in ptlive-app/.env on the VM}
+      PTLIVE_ACME_EMAIL: ${PTLIVE_ACME_EMAIL:-}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+  sync:
+    image: ptlive-api:prod
+    build: !reset null
+
+  sync-savant:
+    image: ptlive-api:prod
+    build: !reset null
+
+  sync-savant-daily:
+    profiles: ["never-on-vm"]
+    image: ptlive-api:prod
+    build: !reset null
+
+volumes:
+  caddy_data:
+  caddy_config:
