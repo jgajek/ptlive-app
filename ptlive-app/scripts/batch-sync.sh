@@ -4,6 +4,7 @@
 # Usage (on VM, from ptlive-app/):
 #   ./scripts/batch-sync.sh hub
 #   ./scripts/batch-sync.sh boxscores
+#   ./scripts/batch-sync.sh season-pp
 #   ./scripts/batch-sync.sh savant
 #   ./scripts/batch-sync.sh h2h
 #
@@ -23,7 +24,7 @@ log() {
 }
 
 usage() {
-  echo "Usage: $0 {hub|boxscores|savant|h2h}" >&2
+  echo "Usage: $0 {hub|boxscores|season-pp|savant|h2h}" >&2
   exit 2
 }
 
@@ -65,6 +66,11 @@ case "$JOB" in
     ;;
   boxscores)
     "${COMPOSE[@]}" --profile sync run --rm sync --boxscores-live
+    ;;
+  season-pp)
+    stop_app
+    docker compose -f docker-compose.yml run --rm --no-deps api python -m ptlive.season_pp.precompute
+    start_app
     ;;
   savant)
     stop_app

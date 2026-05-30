@@ -310,13 +310,15 @@ def attach_builder_season_pp_summaries(
     season: int,
 ) -> None:
     """
-    Set batter / SP / RP season PP summaries on all cards (one boxscore query).
+    Set batter / SP / RP season PP summaries on all cards.
 
-    Call once per roster builder load; pool enrich modules should not rescan.
+    Uses precomputed rows in ``player_season_pp_summaries`` when present for the
+    season; otherwise falls back to a live boxscore scan (local dev).
     """
     from ptlive.roster.batter_pool_enrich import _is_batter_pool_card
     from ptlive.roster.rp_pool_enrich import _is_rp_pool_card
     from ptlive.roster.sp_pool_enrich import _is_sp_card
+    from ptlive.season_pp import store
 
     batter_ids: list[int] = []
     sp_ids: list[int] = []
@@ -334,6 +336,33 @@ def attach_builder_season_pp_summaries(
             rp_ids.append(mid_int)
 
     all_ids = sorted(set(batter_ids) | set(sp_ids) | set(rp_ids))
+
+    if store.season_has_precomputed_rows(conn, season=season):
+        precomputed = store.fetch_summaries_bulk(
+            conn, season=season, mlbam_ids=all_ids
+        )
+        for card in cards:
+            card.setdefault("batter_pp_season", None)
+            card.setdefault("sp_pp_season", None)
+            card.setdefault("rp_pp_season", None)
+            mid = card.get("mlbam_id")
+            if mid is None:
+                continue
+            mid_int = int(mid)
+            if _is_batter_pool_card(card):
+                card["batter_pp_season"] = precomputed.get(
+                    (mid_int, "hitter"), _EMPTY_SEASON_SUMMARY
+                )
+            if _is_sp_card(card):
+                card["sp_pp_season"] = precomputed.get(
+                    (mid_int, "sp"), _EMPTY_SEASON_SUMMARY
+                )
+            if _is_rp_pool_card(card):
+                card["rp_pp_season"] = precomputed.get(
+                    (mid_int, "rp"), _EMPTY_SEASON_SUMMARY
+                )
+        return
+
     lines_by_mlbam = fetch_season_lines_by_mlbam(conn, season=season, mlbam_ids=all_ids)
 
     batter_summaries = season_pp_summaries_bulk(

@@ -123,11 +123,14 @@ Postgres: `shared_buffers=64MB`, `max_connections=20`.
 ```bash
 ./scripts/batch-sync.sh hub        # MLB hub sync
 ./scripts/batch-sync.sh boxscores  # live boxscores
+./scripts/batch-sync.sh season-pp  # season PP summaries (after boxscores)
 ./scripts/batch-sync.sh savant     # Savant leaderboards
 ./scripts/batch-sync.sh h2h        # H2H grid precompute
 ```
 
-Jobs are serialized with `flock`. For Savant/H2H on 1 GB RAM, cron sets `PTLIVE_BATCH_STOP_APP=1` to stop api/web during the job (Caddy stays up).
+Jobs are serialized with `flock`. For Savant/H2H/season-pp on 1 GB RAM, cron sets `PTLIVE_BATCH_STOP_APP=1` to stop api/web during the job (Caddy stays up).
+
+Example crontab: `deploy/cron.example`
 
 **Do not** run `sync-savant-daily` as an always-on container on the VM.
 
@@ -176,6 +179,15 @@ make db-push     # full database
 ```
 
 Code-only updates later: `make deploy` only (migrations run on existing data).
+
+**Season PP precompute** (Card Database + Roster Builder season columns):
+
+```bash
+make sync-season-pp      # local only
+make season-pp-push      # precompute locally + load table on VM
+```
+
+On the VM, schedule nightly refresh via `deploy/cron.example` (`batch-sync.sh season-pp` after boxscores).
 
 ## Troubleshooting HTTPS
 

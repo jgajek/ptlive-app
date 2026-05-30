@@ -1,4 +1,4 @@
-.PHONY: up down build logs migrate sync sync-boxscores sync-season sync-savant sync-h2h sync-savant-daily seed shell-db ps deploy db-push
+.PHONY: up down build logs migrate sync sync-boxscores sync-season sync-savant sync-h2h sync-season-pp sync-savant-daily seed shell-db ps deploy db-push season-pp-push
 
 COMPOSE := docker compose
 SYNC := $(COMPOSE) --profile sync run --rm sync
@@ -40,6 +40,9 @@ sync-h2h: ## Rebuild H2H matchup percentile grid (requires Savant data)
 	$(COMPOSE) build api
 	$(COMPOSE) run --rm api python -m ptlive.h2h.precompute
 
+sync-season-pp: ## Precompute season PP summaries from player_game_lines
+	$(COMPOSE) run --rm api python -m ptlive.season_pp.precompute
+
 sync-savant-daily: ## Background loop: Savant sync every 24h (compose profile sync-daily)
 	$(COMPOSE) --profile sync-daily up -d sync-savant-daily
 
@@ -57,3 +60,6 @@ deploy: ## Build on laptop, push git + docker load on Oracle VM
 
 db-push: ## Dump local Postgres and restore on Oracle VM
 	bash scripts/db-push-to-vm.sh
+
+season-pp-push: ## Precompute season PP locally and load into VM Postgres
+	bash scripts/season-pp-push-to-vm.sh

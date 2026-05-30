@@ -1,0 +1,26 @@
+# PT Live batch jobs on the Oracle VM (crontab -e).
+# All times America/New_York on the VM; adjust as needed.
+#
+# Install:
+#   crontab -e
+#   paste the lines below (set PTLIVE_APP_DIR if not /home/ubuntu/pt-live/ptlive-app)
+#
+# Logs: /home/ubuntu/pt-live-batch.log
+
+PTLIVE_APP=/home/ubuntu/pt-live/ptlive-app
+PTLIVE_BATCH_STOP_APP=1
+
+# MLB hub sync — rosters, transactions (03:00 ET)
+0 3 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh hub >>/home/ubuntu/pt-live-batch.log 2>&1
+
+# Live boxscores for scoring slate (03:30 ET)
+30 3 * * * cd $PTLIVE_APP && ./scripts/batch-sync.sh boxscores >>/home/ubuntu/pt-live-batch.log 2>&1
+
+# Season PP summaries from boxscores (04:00 ET; after boxscores)
+0 4 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh season-pp >>/home/ubuntu/pt-live-batch.log 2>&1
+
+# Savant leaderboards (04:30 ET; stop api/web to free RAM)
+30 4 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh savant >>/home/ubuntu/pt-live-batch.log 2>&1
+
+# H2H grid (05:30 ET; after Savant)
+30 5 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh h2h >>/home/ubuntu/pt-live-batch.log 2>&1

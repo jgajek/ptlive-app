@@ -16,6 +16,7 @@ from ptlive.api.roster_builder_db import (
 from ptlive.config import AppConfig
 from ptlive.db import pg
 from ptlive.roster.daily_pp import scoring_day_et, today_et
+from ptlive.season_pp import store
 
 
 def _version_token(parts: dict[str, str | None]) -> str:
@@ -92,15 +93,17 @@ def build_cache_versions(cfg: AppConfig) -> dict[str, Any]:
         )
         saved_roster_ts = _max_saved_roster_at(conn, season=season)
         h2h_pairs = _h2h_pair_count(conn, season=season)
+        season_pp_ts = store.max_computed_at(conn, season=season)
 
     player_cards_parts = {
         "season": str(season),
         "pt_cards": pt_ts,
-        "boxscores": box_ts,
         "rosters": roster_ts,
+        "season_pp": season_pp_ts,
     }
     roster_builder_parts = {
         **player_cards_parts,
+        "boxscores": box_ts,
         "calendar_day": calendar_day,
         "scoring_day": scoring_day,
         "savant": savant_ts,
