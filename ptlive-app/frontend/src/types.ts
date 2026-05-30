@@ -374,6 +374,13 @@ export interface CrosswalkStats {
   table_missing?: boolean;
 }
 
+export interface CacheVersionResponse {
+  season: number;
+  calendar_day: string;
+  player_cards: string;
+  roster_builder: string;
+}
+
 export interface SyncStatusResponse {
   season: number;
   integrations: IntegrationInfo[];

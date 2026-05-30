@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   fetchBoxscoreRefreshStatus,
-  fetchRosterBuilder,
   refreshBoxscores,
   saveRosterForSlate,
 } from "../api/client";
@@ -29,6 +28,10 @@ import {
   computeRosterSummaryMetrics,
   formatSummaryMetric,
 } from "../utils/rosterSummaryMetrics";
+import {
+  clearCachedVersionMemory,
+  loadRosterBuilderCached,
+} from "../utils/dataCache";
 import {
   loadRosterAssignments,
   loadSelectedRosterSlot,
@@ -60,21 +63,40 @@ export function RosterPage() {
 
   const reloadBuilder = useCallback(
     async (slot: RosterSlot | null, opts?: { refreshBase?: boolean }) => {
-      const refreshBase = opts?.refreshBase ?? data == null;
+      const forceRefresh = opts?.refreshBase ?? data == null;
+      const refreshBase = forceRefresh || data == null;
       if (refreshBase) {
-        const base = await fetchRosterBuilder({ days: 7 });
+        if (forceRefresh) clearCachedVersionMemory();
+        const base = await loadRosterBuilderCached({
+          days: 7,
+          forceRefresh,
+          onCached: forceRefresh
+            ? undefined
+            : (cached) => {
+                setData(cached);
+                setLoading(false);
+              },
+        });
         setData(base);
         if (!slot) return base;
-        const enriched = await fetchRosterBuilder({ days: 7, slot });
+        const enriched = await loadRosterBuilderCached({
+          days: 7,
+          slot,
+          forceRefresh,
+        });
         setData(enriched);
         return enriched;
       }
       if (slot) {
-        const enriched = await fetchRosterBuilder({ days: 7, slot });
+        const enriched = await loadRosterBuilderCached({
+          days: 7,
+          slot,
+          onCached: (cached) => setData(cached),
+        });
         setData(enriched);
         return enriched;
       }
-      const base = await fetchRosterBuilder({ days: 7 });
+      const base = await loadRosterBuilderCached({ days: 7 });
       setData(base);
       return base;
     },
@@ -95,13 +117,27 @@ export function RosterPage() {
 
     void (async () => {
       try {
-        const base = await fetchRosterBuilder({ days: 7 });
+        const base = await loadRosterBuilderCached({
+          days: 7,
+          onCached: (cached) => {
+            if (cancelled) return;
+            setData(cached);
+            setAssignments(loadRosterAssignments(cached.season));
+            setLoading(false);
+          },
+        });
         if (cancelled) return;
         setData(base);
         setAssignments(loadRosterAssignments(base.season));
         setLoading(false);
         if (selectedSlot) {
-          const enriched = await fetchRosterBuilder({ days: 7, slot: selectedSlot });
+          const enriched = await loadRosterBuilderCached({
+            days: 7,
+            slot: selectedSlot,
+            onCached: (cached) => {
+              if (!cancelled) setData(cached);
+            },
+          });
           if (!cancelled) setData(enriched);
         }
       } catch (e: unknown) {

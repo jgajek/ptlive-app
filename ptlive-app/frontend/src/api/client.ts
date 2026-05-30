@@ -13,6 +13,7 @@ import type {
   PlayerCardsListResponse,
   ProjectionsMetaResponse,
   BullpensResponse,
+  CacheVersionResponse,
   ProbableSpResponse,
   ProjectionsRefreshResponse,
   ProjectionsResponse,
@@ -69,6 +70,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 async function get<T>(path: string): Promise<T> {
   return request<T>(path);
+}
+
+export function fetchCacheVersion() {
+  return get<CacheVersionResponse>("/api/cache/version");
 }
 
 export function fetchStandings(season?: number) {

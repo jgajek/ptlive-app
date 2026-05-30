@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { fetchPlayerCards } from "../api/client";
 import { CardHomePlateBadge } from "../components/CardHomePlateBadge";
 import { PlayerCardLink } from "../components/PlayerCardLink";
 import { PlayerHeadshot } from "../components/PlayerHeadshot";
-import type { PlayerCardSummary, PpSeasonSummary } from "../types";
+import type { PlayerCardSummary, PlayerCardsListResponse, PpSeasonSummary } from "../types";
 import {
   type CardDatabaseView,
   formatCardDatabasePos,
@@ -13,6 +12,8 @@ import {
   isPitcherPoolCard,
   ppSeasonForCard,
 } from "../utils/cardDatabase";
+import { loadPlayerCardsCached } from "../utils/dataCache";
+import { filterPlayerCards } from "../utils/filterPlayerCards";
 import { formatMlbTeamName, playerCardPath } from "../utils/mlbHeadshot";
 import { linkStateFromHere } from "../utils/navigation";
 
@@ -53,10 +54,8 @@ function sortDescSentinel(key: SortKey): number {
 }
 
 export function PlayerCardsPage() {
-  const [data, setData] = useState<Awaited<ReturnType<typeof fetchPlayerCards>> | null>(
-    null,
-  );
-  const [loading, setLoading] = useState(true);
+  const [catalog, setCatalog] = useState<PlayerCardsListResponse | null>(null);
+  const [revalidating, setRevalidating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [view, setView] = useState<CardDatabaseView>("hitters");
@@ -68,34 +67,54 @@ export function PlayerCardsPage() {
   const [sortKey, setSortKey] = useState<SortKey>("value");
   const [sortDesc, setSortDesc] = useState(true);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    fetchPlayerCards({
-      q: search.trim() || undefined,
-      tier: tier || undefined,
-      position_label: view === "hitters" ? position || undefined : undefined,
-      mlb_team_id: mlbTeamId ? Number(mlbTeamId) : undefined,
-      has_mlbam: mappedOnly ? true : undefined,
-    })
-      .then(setData)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [search, tier, position, mlbTeamId, mappedOnly, view]);
-
   useEffect(() => {
-    const t = window.setTimeout(load, search ? 250 : 0);
-    return () => window.clearTimeout(t);
-  }, [load, search]);
+    let cancelled = false;
+    setError(null);
+
+    void loadPlayerCardsCached({
+      onCached: (cached) => {
+        if (cancelled) return;
+        setCatalog(cached);
+      },
+    })
+      .then((fresh) => {
+        if (cancelled) return;
+        setCatalog(fresh);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : "Failed to load card database");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setRevalidating(false);
+      });
+
+    setRevalidating(true);
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     setPosition("");
     setPitcherRole("");
   }, [view]);
 
+  const filteredCards = useMemo(() => {
+    if (!catalog) return [];
+    return filterPlayerCards(catalog.cards, {
+      q: search.trim() || undefined,
+      tier: tier || undefined,
+      position_label: view === "hitters" ? position || undefined : undefined,
+      mlb_team_id: mlbTeamId ? Number(mlbTeamId) : undefined,
+      has_mlbam: mappedOnly ? true : undefined,
+    });
+  }, [catalog, search, tier, position, mlbTeamId, mappedOnly, view]);
+
   const poolCards = useMemo(() => {
-    if (!data) return [];
-    return data.cards.filter((card) => {
+    return filteredCards.filter((card) => {
       if (view === "hitters" && !isHitterPoolCard(card)) return false;
       if (view === "pitchers" && !isPitcherPoolCard(card)) return false;
       if (view === "pitchers" && pitcherRole) {
@@ -105,12 +124,12 @@ export function PlayerCardsPage() {
       }
       return true;
     });
-  }, [data, view, pitcherRole]);
+  }, [filteredCards, view, pitcherRole]);
 
   const hitterPositions = useMemo(() => {
-    if (!data) return [];
-    return data.filters.positions.filter((p) => p !== "P");
-  }, [data]);
+    if (!catalog) return [];
+    return catalog.filters.positions.filter((p) => p !== "P");
+  }, [catalog]);
 
   const displayed = useMemo(() => {
     const mul = sortDesc ? -1 : 1;
@@ -145,13 +164,15 @@ export function PlayerCardsPage() {
   const sortIndicator = (key: SortKey) =>
     sortKey === key ? (sortDesc ? " ↓" : " ↑") : "";
 
+  const loading = catalog == null && !error;
+
   return (
     <div className="card-database-page">
       <header className="page-header">
         <h1>Card Database</h1>
         <p>
-          {data
-            ? `${data.total_count} PT Live cards for the ${data.season} season — search, filter, and compare season PP`
+          {catalog
+            ? `${catalog.total_count} PT Live cards for the ${catalog.season} season — search, filter, and compare season PP`
             : "Browse the current PT Live card population"}
         </p>
       </header>
@@ -193,7 +214,7 @@ export function PlayerCardsPage() {
             <span>Tier</span>
             <select value={tier} onChange={(e) => setTier(e.target.value)}>
               <option value="">All tiers</option>
-              {data?.filters.tiers.map((t) => (
+              {catalog?.filters.tiers.map((t) => (
                 <option key={t} value={t}>
                   {t}
                 </option>
@@ -228,7 +249,7 @@ export function PlayerCardsPage() {
             <span>Team</span>
             <select value={mlbTeamId} onChange={(e) => setMlbTeamId(e.target.value)}>
               <option value="">All teams</option>
-              {data?.filters.teams.map((t) => (
+              {catalog?.filters.teams.map((t) => (
                 <option key={t.mlb_team_id} value={String(t.mlb_team_id)}>
                   {t.name}
                 </option>
@@ -244,16 +265,20 @@ export function PlayerCardsPage() {
             <span>MLB mapped only</span>
           </label>
           <span className="card-database-filter-count muted">
-            {loading ? "Loading…" : `${displayed.length} shown`}
+            {loading
+              ? "Loading…"
+              : revalidating
+                ? `${displayed.length} shown · updating…`
+                : `${displayed.length} shown`}
           </span>
         </div>
 
         {error ? <div className="error card-database-error">{error}</div> : null}
-        {loading && !data ? (
+        {loading ? (
           <div className="loading card-database-loading">Loading card database…</div>
         ) : null}
 
-        {data && !loading ? (
+        {catalog && !loading ? (
           displayed.length === 0 ? (
             <p className="empty-note">No cards match your filters.</p>
           ) : (

@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { fetchPlayerCards } from "../api/client";
 import type { PlayerCardSummary } from "../types";
 import { isHitterPoolCard, isPitcherPoolCard } from "../utils/cardDatabase";
+import { loadPlayerCardsCached } from "../utils/dataCache";
+import { filterPlayerCards } from "../utils/filterPlayerCards";
 
 export type H2hSearchPool = "hitter" | "pitcher";
 
@@ -30,58 +31,55 @@ export function H2hPlayerSearch({
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PlayerCardSummary[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [catalog, setCatalog] = useState<PlayerCardSummary[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadPlayerCardsCached({
+      onCached: (cached) => {
+        if (!cancelled) setCatalog(cached.cards);
+      },
+    })
+      .then((fresh) => {
+        if (!cancelled) setCatalog(fresh.cards);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setCatalogLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (selectedMlbamId == null) {
       setSelectedLabel(null);
       return;
     }
-    let cancelled = false;
-    fetchPlayerCards({ has_mlbam: true })
-      .then((data) => {
-        if (cancelled) return;
-        const match = data.cards.find((c) => c.mlbam_id === selectedMlbamId);
-        if (match) setSelectedLabel(match.player_name);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedMlbamId]);
+    const match = catalog.find((c) => c.mlbam_id === selectedMlbamId);
+    if (match) setSelectedLabel(match.player_name);
+  }, [selectedMlbamId, catalog]);
+
+  const results = useMemo(() => {
+    const q = query.trim();
+    if (q.length < 2) return [];
+    return filterPlayerCards(catalog, { q, has_mlbam: true })
+      .filter((c) => poolFilter(c, pool))
+      .slice(0, 12);
+  }, [catalog, query, pool]);
 
   useEffect(() => {
     const q = query.trim();
     if (q.length < 2) {
-      setResults([]);
-      setLoading(false);
+      setOpen(false);
       return;
     }
-    let cancelled = false;
-    setLoading(true);
-    const timer = window.setTimeout(() => {
-      fetchPlayerCards({ q, has_mlbam: true })
-        .then((data) => {
-          if (cancelled) return;
-          const filtered = data.cards.filter((c) => poolFilter(c, pool)).slice(0, 12);
-          setResults(filtered);
-          setOpen(true);
-        })
-        .catch(() => {
-          if (!cancelled) setResults([]);
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false);
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [query, pool]);
+    setOpen(true);
+  }, [query]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -97,18 +95,18 @@ export function H2hPlayerSearch({
     return query;
   }, [open, query, selectedLabel]);
 
+  const loading = catalogLoading && query.trim().length >= 2;
+
   const pick = (card: PlayerCardSummary) => {
     if (card.mlbam_id == null) return;
     onSelect(card.mlbam_id);
     setSelectedLabel(card.player_name);
     setQuery("");
-    setResults([]);
     setOpen(false);
   };
 
   const clear = () => {
     setQuery("");
-    setResults([]);
     setSelectedLabel(null);
     onClear();
   };

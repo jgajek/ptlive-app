@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from ptlive.api import db_queries, mlb_services
+from ptlive.api import cache_version, db_queries, mlb_services
 from ptlive.api.integrations import router as sync_router
 from ptlive.api.leaderboard import router as leaderboard_router
 from ptlive.api.player_cards import router as player_cards_router
@@ -53,6 +53,12 @@ app.add_middleware(
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/cache/version")
+def cache_version_get() -> dict[str, Any]:
+    cfg: AppConfig = app.state.cfg
+    return cache_version.build_cache_versions(cfg)
 
 
 @app.get("/api/standings")
