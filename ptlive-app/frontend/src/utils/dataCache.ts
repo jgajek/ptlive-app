@@ -26,6 +26,7 @@ const versionCache: { at: number; value: CacheVersionResponse | null } = {
   value: null,
 };
 const VERSION_TTL_MS = 30_000;
+const rosterBuilderInflight = new Map<string, Promise<RosterBuilderResponse>>();
 
 async function getCacheVersions(
   forceRefresh = false,
@@ -115,25 +116,44 @@ export async function loadRosterBuilderCached(
   const season = options.season ?? versions.season;
   const key = rosterBuilderCacheKey(season, days, options.slot);
   const version = versions.roster_builder;
+  const inflightKey = `${season}:${days}:${options.slot ?? "base"}:${options.forceRefresh ? "1" : "0"}`;
 
   if (!options.forceRefresh) {
-    const hit = await readEnvelope<RosterBuilderResponse>(key);
-    if (
-      hit &&
-      hit.schema === DATA_CACHE_SCHEMA &&
-      hit.version === version
-    ) {
-      options.onCached?.(hit.payload);
+    const pending = rosterBuilderInflight.get(inflightKey);
+    if (pending) {
+      return pending;
     }
   }
 
-  const fresh = await fetchRosterBuilder({
-    season,
-    days,
-    slot: options.slot,
-  });
-  await writeEnvelope(key, version, fresh);
-  return fresh;
+  const work = (async (): Promise<RosterBuilderResponse> => {
+    if (!options.forceRefresh) {
+      const hit = await readEnvelope<RosterBuilderResponse>(key);
+      if (
+        hit &&
+        hit.schema === DATA_CACHE_SCHEMA &&
+        hit.version === version
+      ) {
+        options.onCached?.(hit.payload);
+      }
+    }
+
+    const fresh = await fetchRosterBuilder({
+      season,
+      days,
+      slot: options.slot,
+    });
+    await writeEnvelope(key, version, fresh);
+    return fresh;
+  })();
+
+  if (!options.forceRefresh) {
+    rosterBuilderInflight.set(inflightKey, work);
+  }
+  try {
+    return await work;
+  } finally {
+    rosterBuilderInflight.delete(inflightKey);
+  }
 }
 
 export function clearCachedVersionMemory(): void {

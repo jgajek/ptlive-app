@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from datetime import datetime as datetime_type
@@ -10,6 +12,7 @@ from uuid import UUID
 
 import psycopg2
 import psycopg2.extras
+import psycopg2.pool
 
 from ptlive.sync.boxscore_fetch import GameRow, PlayerGameLineRow
 from ptlive.config import AppConfig
@@ -20,6 +23,28 @@ from ptlive.sync.mlb_fetch import (
     TransactionRow,
 )
 
+_pools: dict[str, psycopg2.pool.ThreadedConnectionPool] = {}
+_pools_lock = threading.Lock()
+
+
+def _pool_max_connections() -> int:
+    raw = os.environ.get("PTLIVE_PG_POOL_MAX", "8").strip()
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return 8
+
+
+def _pool_for_url(url: str) -> psycopg2.pool.ThreadedConnectionPool:
+    with _pools_lock:
+        existing = _pools.get(url)
+        if existing is not None:
+            return existing
+        maxconn = _pool_max_connections()
+        pool = psycopg2.pool.ThreadedConnectionPool(1, maxconn, url)
+        _pools[url] = pool
+        return pool
+
 
 def _iso_now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -27,11 +52,12 @@ def _iso_now() -> str:
 
 @contextmanager
 def connection(cfg: AppConfig) -> Generator[Any, None, None]:
-    conn = psycopg2.connect(cfg.database_url)
+    pool = _pool_for_url(cfg.database_url)
+    conn = pool.getconn()
     try:
         yield conn
     finally:
-        conn.close()
+        pool.putconn(conn)
 
 
 def start_sync_run(conn: Any, sync_kind: str) -> UUID:

@@ -5,7 +5,6 @@ from __future__ import annotations
 import copy
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from typing import Any
 
@@ -314,12 +313,8 @@ def fetch_builder_cards(
 
 _BUILDER_CACHE_TTL_S = 90.0
 _builder_cache_lock = threading.Lock()
+_builder_build_lock = threading.Lock()
 _builder_cache: dict[int, tuple[float, dict[str, Any]]] = {}
-
-
-def _fetch_cards_for_builder(cfg: AppConfig, *, season: int) -> list[dict[str, Any]]:
-    with pg.connection(cfg) as conn:
-        return fetch_builder_cards(conn, season=season)
 
 
 def load_builder_payload(
@@ -338,124 +333,128 @@ def load_builder_payload(
             if hit is not None and hit[0] > now:
                 return hit[1]
 
-    through = today_et()
+    with _builder_build_lock:
+        if use_cache:
+            now = time.time()
+            with _builder_cache_lock:
+                hit = _builder_cache.get(season)
+                if hit is not None and hit[0] > now:
+                    return hit[1]
 
-    from ptlive.roster.builder_slate import resolve_both_slates
+        through = today_et()
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        slates_future = pool.submit(resolve_both_slates, cfg)
-        cards_future = pool.submit(_fetch_cards_for_builder, cfg, season=season)
-        builder_slate, scoring_slate, schedules = slates_future.result()
-        cards = cards_future.result()
+        from ptlive.roster.builder_slate import resolve_both_slates
 
-    slate_date = date.fromisoformat(builder_slate["slate_date"])
-    scoring_slate_date = date.fromisoformat(scoring_slate["slate_date"])
-    builder_games = schedules.get(slate_date.isoformat(), [])
+        builder_slate, scoring_slate, schedules = resolve_both_slates(cfg)
+        slate_date = date.fromisoformat(builder_slate["slate_date"])
+        scoring_slate_date = date.fromisoformat(scoring_slate["slate_date"])
+        builder_games = schedules.get(slate_date.isoformat(), [])
 
-    with pg.connection(cfg) as conn:
-        from ptlive.roster.probable_matchups import attach_hitter_probable_matchups
+        with pg.connection(cfg) as conn:
+            cards = fetch_builder_cards(conn, season=season)
+            from ptlive.roster.probable_matchups import attach_hitter_probable_matchups
 
-        from ptlive.roster.roster_savant import attach_builder_savant
+            from ptlive.roster.roster_savant import attach_builder_savant
 
-        matchup_meta = attach_hitter_probable_matchups(
-            cards,
-            cfg=cfg,
-            conn=conn,
-            season=season,
-            game_date=slate_date,
-            games=builder_games,
-        )
-        attach_builder_savant(conn, cards, season=season)
-        from ptlive.roster.roster_h2h import attach_builder_h2h_matchups
+            matchup_meta = attach_hitter_probable_matchups(
+                cards,
+                cfg=cfg,
+                conn=conn,
+                season=season,
+                game_date=slate_date,
+                games=builder_games,
+            )
+            attach_builder_savant(conn, cards, season=season)
+            from ptlive.roster.roster_h2h import attach_builder_h2h_matchups
 
-        h2h_meta = attach_builder_h2h_matchups(conn, cards, season=season)
-        from ptlive.api.player_pp_history import attach_builder_season_pp_summaries
+            h2h_meta = attach_builder_h2h_matchups(conn, cards, season=season)
+            from ptlive.api.player_pp_history import attach_builder_season_pp_summaries
 
-        attach_builder_season_pp_summaries(conn, cards, season=season)
-        from ptlive.roster.thebatx_attach import (
-            attach_thebatx_batter_pp,
-            attach_thebatx_sp_pp,
-        )
+            attach_builder_season_pp_summaries(conn, cards, season=season)
+            from ptlive.roster.thebatx_attach import (
+                attach_thebatx_batter_pp,
+                attach_thebatx_sp_pp,
+            )
 
-        thebatx_bat = attach_thebatx_batter_pp(
-            conn, cards, season=season, slate_date=slate_date
-        )
-        thebatx_sp = attach_thebatx_sp_pp(
-            conn, cards, season=season, slate_date=slate_date
-        )
-        thebatx_meta = {**thebatx_bat, "sp": thebatx_sp}
-        from ptlive.roster.rotowire_attach import attach_rotowire_pp
+            thebatx_bat = attach_thebatx_batter_pp(
+                conn, cards, season=season, slate_date=slate_date
+            )
+            thebatx_sp = attach_thebatx_sp_pp(
+                conn, cards, season=season, slate_date=slate_date
+            )
+            thebatx_meta = {**thebatx_bat, "sp": thebatx_sp}
+            from ptlive.roster.rotowire_attach import attach_rotowire_pp
 
-        rotowire_meta = attach_rotowire_pp(
-            conn, cards, season=season, slate_date=slate_date
-        )
-        from ptlive.roster.sp_pool_enrich import attach_sp_pool_context
+            rotowire_meta = attach_rotowire_pp(
+                conn, cards, season=season, slate_date=slate_date
+            )
+            from ptlive.roster.sp_pool_enrich import attach_sp_pool_context
 
-        sp_pool_meta = attach_sp_pool_context(
-            conn,
-            cards,
-            cfg=cfg,
-            season=season,
-            slate_date=slate_date,
-            games=builder_games,
-        )
-        from ptlive.roster.batter_pool_enrich import attach_batter_pool_context
+            sp_pool_meta = attach_sp_pool_context(
+                conn,
+                cards,
+                cfg=cfg,
+                season=season,
+                slate_date=slate_date,
+                games=builder_games,
+            )
+            from ptlive.roster.batter_pool_enrich import attach_batter_pool_context
 
-        batter_pool_meta = attach_batter_pool_context(
-            conn, cards, season=season, slate_date=slate_date
-        )
-        from ptlive.roster.rp_pool_enrich import attach_rp_pool_context
+            batter_pool_meta = attach_batter_pool_context(
+                conn, cards, season=season, slate_date=slate_date
+            )
+            from ptlive.roster.rp_pool_enrich import attach_rp_pool_context
 
-        rp_context_meta = attach_rp_pool_context(
-            conn, cards, season=season, slate_date=slate_date
-        )
-        from ptlive.db.saved_rosters import fetch_saved_roster_meta
+            rp_context_meta = attach_rp_pool_context(
+                conn, cards, season=season, slate_date=slate_date
+            )
+            from ptlive.db.saved_rosters import fetch_saved_roster_meta
 
-        saved_roster = fetch_saved_roster_meta(
-            conn, season=season, slate_date=scoring_slate_date
-        )
-        saved_roster_builder = (
-            fetch_saved_roster_meta(conn, season=season, slate_date=slate_date)
-            if slate_date != scoring_slate_date
-            else None
-        )
-        card_count = 0
-        with conn.cursor() as cur:
-            cur.execute("select count(*) from pt_cards where season = %s", (season,))
-            card_count = int(cur.fetchone()[0])
+            saved_roster = fetch_saved_roster_meta(
+                conn, season=season, slate_date=scoring_slate_date
+            )
+            saved_roster_builder = (
+                fetch_saved_roster_meta(conn, season=season, slate_date=slate_date)
+                if slate_date != scoring_slate_date
+                else None
+            )
+            card_count = 0
+            with conn.cursor() as cur:
+                cur.execute("select count(*) from pt_cards where season = %s", (season,))
+                card_count = int(cur.fetchone()[0])
 
-        from ptlive.season_pp import rolling_store
+            from ptlive.season_pp import rolling_store
 
-        payload = {
-            "season": season,
-            "pp_period_hitter_games": 7,
-            "pp_period_pitcher_apps": 5,
-            "pp_period_through": through.isoformat(),
-            "rolling_pp_computed_at": rolling_store.max_computed_at(
-                conn, season=season
-            ),
-            "card_count": card_count,
-            "cards": cards,
-            "builder_slate": builder_slate,
-            "scoring_slate": scoring_slate,
-            "saved_roster": saved_roster,
-            "saved_roster_builder": saved_roster_builder,
-            "matchups": matchup_meta,
-            "h2h_matchups": h2h_meta,
-            "thebatx": thebatx_meta,
-            "rotowire": rotowire_meta,
-            "sp_pool": sp_pool_meta,
-            "batter_pool": batter_pool_meta,
-            "rp_pool": rp_context_meta,
-        }
-        payload["data_sources"] = build_data_sources(
-            conn, season=season, payload=payload
-        )
+            payload = {
+                "season": season,
+                "pp_period_hitter_games": 7,
+                "pp_period_pitcher_apps": 5,
+                "pp_period_through": through.isoformat(),
+                "rolling_pp_computed_at": rolling_store.max_computed_at(
+                    conn, season=season
+                ),
+                "card_count": card_count,
+                "cards": cards,
+                "builder_slate": builder_slate,
+                "scoring_slate": scoring_slate,
+                "saved_roster": saved_roster,
+                "saved_roster_builder": saved_roster_builder,
+                "matchups": matchup_meta,
+                "h2h_matchups": h2h_meta,
+                "thebatx": thebatx_meta,
+                "rotowire": rotowire_meta,
+                "sp_pool": sp_pool_meta,
+                "batter_pool": batter_pool_meta,
+                "rp_pool": rp_context_meta,
+            }
+            payload["data_sources"] = build_data_sources(
+                conn, season=season, payload=payload
+            )
 
-    if use_cache:
-        with _builder_cache_lock:
-            _builder_cache[season] = (time.time() + _BUILDER_CACHE_TTL_S, payload)
-    return payload
+        if use_cache:
+            with _builder_cache_lock:
+                _builder_cache[season] = (time.time() + _BUILDER_CACHE_TTL_S, payload)
+        return payload
 
 
 def builder_payload_for_slot(
@@ -468,7 +467,6 @@ def builder_payload_for_slot(
     """Apply slot eligibility and pp_for_slot without rebuilding the full card pool."""
     from ptlive.roster.roster_pp_period import attach_pp_period_for_slot
     from ptlive.roster.rules import ALL_SLOTS, eligible_for_slot, pp_for_slot
-    from ptlive.season_pp.rolling_store import season_has_precomputed_rows
 
     slot = slot.strip().upper()
     if slot not in ALL_SLOTS:
@@ -476,8 +474,8 @@ def builder_payload_for_slot(
 
     payload = copy.copy(base)
     cards = [dict(c) for c in base["cards"]]
-    with pg.connection(cfg) as conn:
-        if not season_has_precomputed_rows(conn, season=season):
+    if not base.get("rolling_pp_computed_at"):
+        with pg.connection(cfg) as conn:
             attach_pp_period_for_slot(conn, cards, season=season, slot=slot)
     for card in cards:
         card["eligible"] = eligible_for_slot(

@@ -116,7 +116,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
 | web | 64 MB |
 | caddy | 64 MB |
 
-Postgres: `shared_buffers=64MB`, `max_connections=20`.
+Postgres: `shared_buffers=64MB`, `max_connections=25`, API pool `PTLIVE_PG_POOL_MAX=8`.
 
 ## Batch sync (cron)
 

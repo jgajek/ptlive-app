@@ -13,7 +13,7 @@ services:
       -c effective_cache_size=256MB
       -c work_mem=4MB
       -c maintenance_work_mem=64MB
-      -c max_connections=20
+      -c max_connections=25
     deploy:
       resources:
         limits:
@@ -29,6 +29,7 @@ services:
     ports: !reset []
     environment:
       PTLIVE_RUN_MIGRATE: "0"
+      PTLIVE_PG_POOL_MAX: "8"
     deploy:
       resources:
         limits:
