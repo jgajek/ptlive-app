@@ -62,19 +62,17 @@ for mig in "${MIGRATIONS[@]}"; do
 done
 
 echo "==> Ensuring migrations + restore on VM"
-ssh "$SSH_HOST" bash -s <<REMOTE
-set -euo pipefail
-APP_DIR="${REMOTE_DIR}/ptlive-app"
-COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.prod.yml)
-cd "\$APP_DIR"
+ssh "$SSH_HOST" "set -euo pipefail
+APP_DIR='${REMOTE_DIR}/ptlive-app'
+cd \"\$APP_DIR\"
+COMPOSE='docker compose -f docker-compose.yml -f docker-compose.prod.yml'
 chmod +x scripts/season-pp-restore-on-vm.sh
 for mig in ${MIGRATIONS[*]}; do
-  "\${COMPOSE[@]}" exec -T db psql -U ptlive -d ptlive -v ON_ERROR_STOP=1 \
-    < "/tmp/ptlive-\${mig}"
-  "\${COMPOSE[@]}" exec -T db psql -U ptlive -d ptlive -v ON_ERROR_STOP=1 -c \
-    "insert into public.schema_migrations (filename) values ('\${mig}') on conflict do nothing;"
+  \$COMPOSE exec -T db psql -U ptlive -d ptlive -v ON_ERROR_STOP=1 < \"/tmp/ptlive-\${mig}\"
+  \$COMPOSE exec -T db psql -U ptlive -d ptlive -v ON_ERROR_STOP=1 -c \
+    \"insert into public.schema_migrations (filename) values ('\${mig}') on conflict do nothing;\"
 done
 bash scripts/season-pp-restore-on-vm.sh
-REMOTE
+"
 
 echo "==> Done — season + rolling PP summaries loaded on remote Postgres"
