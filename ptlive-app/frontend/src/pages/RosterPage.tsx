@@ -61,54 +61,27 @@ export function RosterPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedRosterAt, setSavedRosterAt] = useState<string | null>(null);
 
-  const reloadBuilder = useCallback(
-    async (slot: RosterSlot | null, opts?: { refreshBase?: boolean }) => {
-      const forceRefresh = opts?.refreshBase ?? data == null;
-      const refreshBase = forceRefresh || data == null;
-      if (refreshBase) {
-        if (forceRefresh) clearCachedVersionMemory();
-        const base = await loadRosterBuilderCached({
-          days: 7,
-          forceRefresh,
-          onCached: forceRefresh
-            ? undefined
-            : (cached) => {
-                setData(cached);
-                setLoading(false);
-              },
-        });
-        setData(base);
-        if (!slot) return base;
-        const enriched = await loadRosterBuilderCached({
-          days: 7,
-          slot,
-          forceRefresh,
-        });
-        setData(enriched);
-        return enriched;
-      }
-      if (slot) {
-        const enriched = await loadRosterBuilderCached({
-          days: 7,
-          slot,
-          onCached: (cached) => setData(cached),
-        });
-        setData(enriched);
-        return enriched;
-      }
-      const base = await loadRosterBuilderCached({ days: 7 });
-      setData(base);
-      return base;
-    },
-    [data],
-  );
+  const reloadBuilder = useCallback(async (opts?: { forceRefresh?: boolean }) => {
+    if (opts?.forceRefresh) clearCachedVersionMemory();
+    const base = await loadRosterBuilderCached({
+      days: 7,
+      forceRefresh: opts?.forceRefresh,
+      onCached: opts?.forceRefresh
+        ? undefined
+        : (cached) => {
+            setData(cached);
+            setLoading(false);
+          },
+    });
+    setData(base);
+    setLoading(false);
+    return base;
+  }, []);
 
   const selectSlot = useCallback((slot: RosterSlot) => {
     setSelectedSlot(slot);
     saveSelectedRosterSlot(slot);
   }, []);
-
-  const skipSlotEffect = useRef(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,17 +102,6 @@ export function RosterPage() {
         if (cancelled) return;
         setData(base);
         setAssignments(loadRosterAssignments(base.season));
-        setLoading(false);
-        if (selectedSlot) {
-          const enriched = await loadRosterBuilderCached({
-            days: 7,
-            slot: selectedSlot,
-            onCached: (cached) => {
-              if (!cancelled) setData(cached);
-            },
-          });
-          if (!cancelled) setData(enriched);
-        }
       } catch (e: unknown) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : "Failed to load roster builder");
@@ -152,17 +114,7 @@ export function RosterPage() {
     return () => {
       cancelled = true;
     };
-    // Initial load only; slot changes handled below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (skipSlotEffect.current) {
-      skipSlotEffect.current = false;
-      return;
-    }
-    void reloadBuilder(selectedSlot).catch((e: Error) => setError(e.message));
-  }, [selectedSlot, reloadBuilder]);
 
   const builderSlateDate = data?.builder_slate?.slate_date;
 
@@ -217,13 +169,13 @@ export function RosterPage() {
           }
           setBoxRefreshing(false);
           if (!st.last_error) {
-            void reloadBuilder(selectedSlot, { refreshBase: true });
+            void reloadBuilder({ forceRefresh: true });
           }
         })
         .catch(() => setBoxRefreshing(false));
     };
     tick();
-  }, [reloadBuilder, selectedSlot]);
+  }, [reloadBuilder]);
 
   const onRefreshBoxscores = useCallback(() => {
     setBoxRefreshing(true);
@@ -234,10 +186,10 @@ export function RosterPage() {
           return;
         }
         setBoxRefreshing(false);
-        void reloadBuilder(selectedSlot, { refreshBase: true });
+        void reloadBuilder({ forceRefresh: true });
       })
       .catch(() => setBoxRefreshing(false));
-  }, [pollBoxRefresh, reloadBuilder, selectedSlot]);
+  }, [pollBoxRefresh, reloadBuilder]);
 
   const cardById = useMemo(() => {
     const m = new Map<number, RosterBuilderCard>();
@@ -305,7 +257,7 @@ export function RosterPage() {
       ? saveCurrentRoster(slateToSave)
       : Promise.resolve(false);
     void attemptSave.finally(() => {
-      void reloadBuilder(selectedSlot, { refreshBase: true });
+      void reloadBuilder({ forceRefresh: true });
     });
   }, [
     builderSlateDate,
@@ -314,7 +266,6 @@ export function RosterPage() {
     nowMs,
     reloadBuilder,
     saveCurrentRoster,
-    selectedSlot,
   ]);
 
   const onSaveRoster = useCallback(() => {

@@ -311,7 +311,7 @@ def fetch_builder_cards(
     return cards
 
 
-_BUILDER_CACHE_TTL_S = 90.0
+_BUILDER_CACHE_TTL_S = 300.0
 _builder_cache_lock = threading.Lock()
 _builder_build_lock = threading.Lock()
 _builder_cache: dict[int, tuple[float, dict[str, Any]]] = {}

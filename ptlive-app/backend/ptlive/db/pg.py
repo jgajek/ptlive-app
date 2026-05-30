@@ -56,6 +56,12 @@ def connection(cfg: AppConfig) -> Generator[Any, None, None]:
     conn = pool.getconn()
     try:
         yield conn
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise
     finally:
         pool.putconn(conn)
 
