@@ -1,26 +1,25 @@
-# PT Live batch jobs on the Oracle VM (crontab -e).
-# All times America/New_York on the VM; adjust as needed.
+# PT Live batch jobs on the Oracle VM.
+# Times are America/New_York (handles DST). VM system clock stays UTC.
 #
 # Install:
-#   crontab -e
-#   paste the lines below (set PTLIVE_APP_DIR if not /home/ubuntu/pt-live/ptlive-app)
+#   ssh ptlive 'crontab deploy/cron.example'   # from repo root on VM, or:
+#   crontab /home/ubuntu/pt-live/ptlive-app/deploy/cron.example
 #
 # Logs: /home/ubuntu/pt-live-batch.log
+# Jobs serialize via flock in scripts/batch-sync.sh (do not schedule overlapping jobs).
 
+CRON_TZ=America/New_York
 PTLIVE_APP=/home/ubuntu/pt-live/ptlive-app
 PTLIVE_BATCH_STOP_APP=1
-
-# MLB hub sync — rosters, transactions (03:00 ET)
-0 3 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh hub >>/home/ubuntu/pt-live-batch.log 2>&1
 
 # Live boxscores for scoring slate (03:30 ET)
 30 3 * * * cd $PTLIVE_APP && ./scripts/batch-sync.sh boxscores >>/home/ubuntu/pt-live-batch.log 2>&1
 
-# Season PP summaries from boxscores (04:00 ET; after boxscores)
+# Season + rolling period PP from boxscores (04:00 ET; after boxscores)
 0 4 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh season-pp >>/home/ubuntu/pt-live-batch.log 2>&1
 
-# Savant leaderboards (04:30 ET; stop api/web to free RAM)
-30 4 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh savant >>/home/ubuntu/pt-live-batch.log 2>&1
+# MLB hub sync — rosters, transactions (06:00 ET)
+0 6 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh hub >>/home/ubuntu/pt-live-batch.log 2>&1
 
-# H2H grid (05:30 ET; after Savant)
-30 5 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh h2h >>/home/ubuntu/pt-live-batch.log 2>&1
+# Savant leaderboards (06:20 ET; after hub — flock prevents overlap)
+20 6 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh savant >>/home/ubuntu/pt-live-batch.log 2>&1

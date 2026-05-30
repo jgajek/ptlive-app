@@ -6,10 +6,10 @@ from typing import Any
 
 from ptlive.api.player_live_team import LIVE_MLB_TEAM_ID_EXPR, LIVE_TEAM_LATERAL_JOIN
 from ptlive.api.player_pp_history import build_player_pp_performance
-from ptlive.api.roster_builder_db import fetch_builder_cards
 from ptlive.config import AppConfig
 from ptlive.db import pg
-from ptlive.roster.daily_pp import scoring_day_et, today_et
+from ptlive.roster.daily_pp import today_et
+from ptlive.season_pp.rolling_store import fetch_period_bulk, season_has_precomputed_rows
 
 
 _CARD_SELECT = """
@@ -337,8 +337,7 @@ def load_player_card_detail_payload(
     season: int | None = None,
 ) -> dict[str, Any] | None:
     season = season or cfg.mlb_season
-    end = today_et()
-    pp_1d_date = scoring_day_et()
+    through = today_et()
 
     with pg.connection(cfg) as conn:
         card = fetch_player_card_row(
@@ -360,32 +359,21 @@ def load_player_card_detail_payload(
                 conn, mlbam_id=int(mlbam), season=season
             )
 
-        builder_cards = fetch_builder_cards(conn, season=season, days=7, through_date=end)
-        pp_card = next(
-            (c for c in builder_cards if int(c["card_id"]) == int(card["card_id"])),
-            None,
-        )
-        pp_fields: dict[str, Any] = {}
-        if pp_card:
-            for key in (
-                "pp_bat_1d",
-                "pp_sp_1d",
-                "pp_rp_1d",
-                "pp_pitching_1d",
-                "pp_total_1d",
-                "pp_bat_7d",
-                "pp_sp_7d",
-                "pp_rp_7d",
-                "pp_pitching_7d",
-                "pp_total_7d",
-            ):
-                if key in pp_card:
-                    pp_fields[key] = pp_card[key]
+        pp_fields: dict[str, Any] = {
+            "pp_bat_period": 0.0,
+            "pp_sp_period": 0.0,
+            "pp_rp_period": 0.0,
+        }
+        if mlbam is not None and season_has_precomputed_rows(conn, season=season):
+            row = fetch_period_bulk(
+                conn, season=season, mlbam_ids=[int(mlbam)]
+            ).get(int(mlbam))
+            if row:
+                pp_fields.update(row)
 
     return {
         "season": season,
-        "pp_window_end": end.isoformat(),
-        "pp_yesterday": pp_1d_date.isoformat(),
+        "pp_period_through": through.isoformat(),
         "card": card,
         "savant_stats": savant,
         "mlb_season_stats": mlb_season_stats,

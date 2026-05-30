@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Restore player_season_pp_summaries from a table-only pg_dump (run on Oracle VM).
+# Restore player_season_pp_summaries + player_rolling_pp_period from a table-only pg_dump.
 #
 # Expects ~/ptlive-season-pp.dump.gz (from scripts/season-pp-push-to-vm.sh).
 
@@ -21,9 +21,9 @@ if [[ ! -f "$DUMP_GZ" ]]; then
   exit 1
 fi
 
-log "Truncating player_season_pp_summaries"
+log "Truncating player_season_pp_summaries and player_rolling_pp_period"
 "${COMPOSE[@]}" exec -T db psql -U ptlive -d ptlive -v ON_ERROR_STOP=1 \
-  -c "truncate public.player_season_pp_summaries;"
+  -c "truncate public.player_season_pp_summaries, public.player_rolling_pp_period;"
 
 log "Restoring from ${DUMP_GZ}"
 gunzip -c "$DUMP_GZ" | "${COMPOSE[@]}" exec -T db pg_restore -U ptlive -d ptlive \
@@ -31,7 +31,9 @@ gunzip -c "$DUMP_GZ" | "${COMPOSE[@]}" exec -T db pg_restore -U ptlive -d ptlive
 
 "${COMPOSE[@]}" exec -T db psql -U ptlive -d ptlive -c \
   "SELECT count(*) AS season_pp_rows FROM public.player_season_pp_summaries;"
+"${COMPOSE[@]}" exec -T db psql -U ptlive -d ptlive -c \
+  "SELECT count(*) AS rolling_pp_rows FROM public.player_rolling_pp_period;"
 
 rm -f "$DUMP_GZ"
 log "Removed ${DUMP_GZ}"
-log "Season PP restore complete"
+log "Season + rolling PP restore complete"

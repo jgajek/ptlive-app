@@ -500,20 +500,11 @@ export interface RosterBuilderCard {
   injury_note: string | null;
   is_on_injured_list: boolean;
   is_on_active_roster: boolean;
-  pp_bat_1d: number;
-  pp_sp_1d: number;
-  pp_rp_1d: number;
-  pp_pitching_1d: number;
-  pp_total_1d: number;
-  pp_bat_7d: number;
-  pp_sp_7d: number;
-  pp_rp_7d: number;
-  /** All pitching PP (SP + RP scoring per game); used for RP slot display. */
-  pp_pitching_7d: number;
-  pp_total_7d: number;
+  pp_bat_period: number;
+  pp_sp_period: number;
+  pp_rp_period: number;
   eligible?: boolean;
   pp_for_slot?: number;
-  pp_for_slot_1d?: number;
   has_game_today?: boolean;
   /** MLB probable starter for the builder slate (SP pool filter). */
   is_probable_starter_on_slate?: boolean | null;
@@ -786,10 +777,10 @@ export interface RosterBuilderResponse {
   batter_pool?: RosterBuilderBatterPoolMeta;
   rp_pool?: RosterBuilderRpPoolMeta;
   data_sources?: RosterBuilderDataSource[];
-  pp_window_days: number;
-  pp_window_start: string;
-  pp_window_end: string;
-  pp_yesterday: string;
+  pp_period_hitter_games: number;
+  pp_period_pitcher_apps: number;
+  pp_period_through: string;
+  rolling_pp_computed_at?: string | null;
   card_count: number;
   cards: RosterBuilderCard[];
   meta: RosterBuilderMeta;
@@ -1246,16 +1237,9 @@ export interface PlayerCardsListResponse {
 }
 
 export interface PlayerCardPpSummary {
-  pp_bat_1d?: number;
-  pp_sp_1d?: number;
-  pp_rp_1d?: number;
-  pp_pitching_1d?: number;
-  pp_total_1d?: number;
-  pp_bat_7d?: number;
-  pp_sp_7d?: number;
-  pp_rp_7d?: number;
-  pp_pitching_7d?: number;
-  pp_total_7d?: number;
+  pp_bat_period?: number;
+  pp_sp_period?: number;
+  pp_rp_period?: number;
 }
 
 export interface SavantRoleStats {
@@ -1326,8 +1310,7 @@ export interface PlayerPpPerformance {
 
 export interface PlayerCardDetailResponse {
   season: number;
-  pp_window_end: string;
-  pp_yesterday: string;
+  pp_period_through: string;
   card: PlayerCardSummary;
   savant_stats: SavantPlayerStats;
   mlb_season_stats?: MlbSeasonStats;

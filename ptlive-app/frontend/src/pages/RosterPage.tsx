@@ -390,10 +390,14 @@ export function RosterPage() {
       })
       .map((c) => ({
         ...c,
-        pp_for_slot_1d:
-          c.pp_for_slot_1d ??
-          ppForSlot(selectedSlot, c.pp_bat_1d, c.pp_sp_1d, c.pp_rp_1d),
-        pp_for_slot: c.pp_for_slot ?? 0,
+        pp_for_slot:
+          c.pp_for_slot ??
+          ppForSlot(
+            selectedSlot,
+            c.pp_bat_period,
+            c.pp_sp_period,
+            c.pp_rp_period,
+          ),
       }))
   }, [data, selectedSlot, usedCardIds, usedBrefids]);
 
@@ -414,8 +418,9 @@ export function RosterPage() {
         <div className="page-header-text">
           <h1>Roster Builder</h1>
           <p>
-            {data.season} season · {data.card_count} Live cards · PP window{" "}
-            {data.pp_window_start} – {data.pp_window_end} ({data.pp_window_days} days)
+            {data.season} season · {data.card_count} Live cards · Rolling PP:{" "}
+            {data.pp_period_hitter_games} hitter team games /{" "}
+            {data.pp_period_pitcher_apps} SP·RP apps (through {data.pp_period_through})
           </p>
         </div>
         <div className="roster-builder-header-actions">

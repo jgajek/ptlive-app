@@ -128,9 +128,16 @@ Postgres: `shared_buffers=64MB`, `max_connections=20`.
 ./scripts/batch-sync.sh h2h        # H2H grid precompute
 ```
 
-Jobs are serialized with `flock`. For Savant/H2H/season-pp on 1 GB RAM, cron sets `PTLIVE_BATCH_STOP_APP=1` to stop api/web during the job (Caddy stays up).
+Jobs are serialized with `flock`. For Savant/season-pp on 1 GB RAM, cron sets `PTLIVE_BATCH_STOP_APP=1` to stop api/web during the job (Caddy stays up).
 
-Example crontab: `deploy/cron.example`
+Install on the VM: `crontab /home/ubuntu/pt-live/ptlive-app/deploy/cron.example`
+
+| Time (ET) | Job |
+|-----------|-----|
+| 03:30 | boxscores |
+| 04:00 | season-pp (season + rolling 7g/5-app period PP) |
+| 06:00 | hub |
+| 06:20 | savant (staggered after hub; same flock lock) |
 
 **Do not** run `sync-savant-daily` as an always-on container on the VM.
 

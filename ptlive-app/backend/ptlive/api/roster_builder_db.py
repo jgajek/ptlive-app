@@ -6,75 +6,13 @@ import copy
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
 from ptlive.api.player_live_team import LIVE_MLB_TEAM_ID_EXPR, LIVE_TEAM_LATERAL_JOIN
 from ptlive.config import AppConfig
 from ptlive.db import pg
-from ptlive.roster import scoring
-from ptlive.roster.daily_pp import scoring_day_et, today_et
-
-
-def _accumulate_pp_from_query(
-    cur: Any,
-    *,
-    season: int,
-    start: date,
-    end: date,
-) -> dict[int, dict[str, float]]:
-    cur.execute(
-        """
-        select mlbam_id, batting, pitching
-        from public.player_game_lines
-        where season = %s
-          and game_date >= %s
-          and game_date <= %s
-          and mlbam_id is not null
-        """,
-        (season, start, end),
-    )
-    pp_by_mlbam: dict[int, dict[str, float]] = {}
-    for mlbam_id, batting, pitching in cur.fetchall():
-        acc = pp_by_mlbam.setdefault(
-            int(mlbam_id),
-            {"pp_bat": 0.0, "pp_sp": 0.0, "pp_rp": 0.0},
-        )
-        if batting:
-            acc["pp_bat"] += scoring.score_batter_game(batting).points
-        if pitching:
-            pit = scoring.score_pitcher_game(pitching)
-            if pit is not None:
-                if pit.role == "SP":
-                    acc["pp_sp"] += pit.points
-                else:
-                    acc["pp_rp"] += pit.points
-    return pp_by_mlbam
-
-
-def _attach_pp_fields(
-    cards: list[dict[str, Any]],
-    pp_by_mlbam: dict[int, dict[str, float]],
-    *,
-    suffix: str,
-) -> None:
-    for card in cards:
-        mlbam = card.get("mlbam_id")
-        pp = pp_by_mlbam.get(int(mlbam)) if mlbam is not None else None
-        if pp:
-            card[f"pp_bat_{suffix}"] = round(pp["pp_bat"], 2)
-            card[f"pp_sp_{suffix}"] = round(pp["pp_sp"], 2)
-            card[f"pp_rp_{suffix}"] = round(pp["pp_rp"], 2)
-            card[f"pp_pitching_{suffix}"] = round(pp["pp_sp"] + pp["pp_rp"], 2)
-            card[f"pp_total_{suffix}"] = round(
-                pp["pp_bat"] + pp["pp_sp"] + pp["pp_rp"], 2
-            )
-        else:
-            card[f"pp_bat_{suffix}"] = 0.0
-            card[f"pp_sp_{suffix}"] = 0.0
-            card[f"pp_rp_{suffix}"] = 0.0
-            card[f"pp_pitching_{suffix}"] = 0.0
-            card[f"pp_total_{suffix}"] = 0.0
+from ptlive.roster.daily_pp import today_et
 
 
 def _iso_ts(val: Any) -> str | None:
@@ -213,7 +151,7 @@ def build_data_sources(
         {
             "id": "boxscores",
             "label": "Boxscores / PP",
-            "slate_date": payload.get("pp_window_end"),
+            "slate_date": payload.get("pp_period_through"),
             "last_updated": _latest_sync_finished_at(
                 conn, ["boxscores", "boxscores-live", "boxscores-season"]
             ),
@@ -316,14 +254,14 @@ def fetch_builder_cards(
     conn: Any,
     *,
     season: int,
-    days: int,
+    days: int = 7,
     through_date: date | None = None,
 ) -> list[dict[str, Any]]:
     """
-    Live PT cards with injury status and rolling PP from boxscore lines.
+    Live PT cards with injury status and precomputed rolling period PP.
+    ``days`` and ``through_date`` are kept for call-site compatibility only.
     """
-    end = through_date or today_et()
-    start = end - timedelta(days=max(days - 1, 0))
+    del days, through_date
 
     with conn.cursor() as cur:
         cur.execute(
@@ -362,15 +300,9 @@ def fetch_builder_cards(
         cols = [d[0] for d in cur.description]
         cards = [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
 
-        pp_7d = _accumulate_pp_from_query(cur, season=season, start=start, end=end)
-        _attach_pp_fields(cards, pp_7d, suffix="7d")
+    from ptlive.season_pp.rolling_store import attach_rolling_period_to_cards
 
-        # Single-day fetches use the scoring slate (8 AM ET rollover); roster 7d uses calendar yesterday.
-        pp_1d_date = scoring_day_et() if days <= 1 else today_et() - timedelta(days=1)
-        pp_1d = _accumulate_pp_from_query(
-            cur, season=season, start=pp_1d_date, end=pp_1d_date
-        )
-        _attach_pp_fields(cards, pp_1d, suffix="1d")
+    attach_rolling_period_to_cards(conn, cards, season=season)
 
     for card in cards:
         for k in ("is_on_injured_list", "is_on_active_roster"):
@@ -382,14 +314,12 @@ def fetch_builder_cards(
 
 _BUILDER_CACHE_TTL_S = 90.0
 _builder_cache_lock = threading.Lock()
-_builder_cache: dict[tuple[int, int], tuple[float, dict[str, Any]]] = {}
+_builder_cache: dict[int, tuple[float, dict[str, Any]]] = {}
 
 
-def _fetch_cards_for_builder(
-    cfg: AppConfig, *, season: int, days: int, end: date
-) -> list[dict[str, Any]]:
+def _fetch_cards_for_builder(cfg: AppConfig, *, season: int) -> list[dict[str, Any]]:
     with pg.connection(cfg) as conn:
-        return fetch_builder_cards(conn, season=season, days=days, through_date=end)
+        return fetch_builder_cards(conn, season=season)
 
 
 def load_builder_payload(
@@ -399,26 +329,22 @@ def load_builder_payload(
     days: int = 7,
     use_cache: bool = True,
 ) -> dict[str, Any]:
+    del days
     season = season or cfg.mlb_season
-    cache_key = (season, days)
     if use_cache:
         now = time.time()
         with _builder_cache_lock:
-            hit = _builder_cache.get(cache_key)
+            hit = _builder_cache.get(season)
             if hit is not None and hit[0] > now:
                 return hit[1]
 
-    end = today_et()
-    start = end - timedelta(days=max(days - 1, 0))
-    yesterday = end - timedelta(days=1)
+    through = today_et()
 
     from ptlive.roster.builder_slate import resolve_both_slates
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         slates_future = pool.submit(resolve_both_slates, cfg)
-        cards_future = pool.submit(
-            _fetch_cards_for_builder, cfg, season=season, days=days, end=end
-        )
+        cards_future = pool.submit(_fetch_cards_for_builder, cfg, season=season)
         builder_slate, scoring_slate, schedules = slates_future.result()
         cards = cards_future.result()
 
@@ -498,12 +424,16 @@ def load_builder_payload(
             cur.execute("select count(*) from pt_cards where season = %s", (season,))
             card_count = int(cur.fetchone()[0])
 
+        from ptlive.season_pp import rolling_store
+
         payload = {
             "season": season,
-            "pp_window_days": days,
-            "pp_window_start": start.isoformat(),
-            "pp_window_end": end.isoformat(),
-            "pp_yesterday": yesterday.isoformat(),
+            "pp_period_hitter_games": 7,
+            "pp_period_pitcher_apps": 5,
+            "pp_period_through": through.isoformat(),
+            "rolling_pp_computed_at": rolling_store.max_computed_at(
+                conn, season=season
+            ),
             "card_count": card_count,
             "cards": cards,
             "builder_slate": builder_slate,
@@ -524,7 +454,7 @@ def load_builder_payload(
 
     if use_cache:
         with _builder_cache_lock:
-            _builder_cache[cache_key] = (time.time() + _BUILDER_CACHE_TTL_S, payload)
+            _builder_cache[season] = (time.time() + _BUILDER_CACHE_TTL_S, payload)
     return payload
 
 
@@ -535,9 +465,10 @@ def builder_payload_for_slot(
     season: int,
     slot: str,
 ) -> dict[str, Any]:
-    """Apply slot-specific PP fields without rebuilding the full card pool."""
+    """Apply slot eligibility and pp_for_slot without rebuilding the full card pool."""
     from ptlive.roster.roster_pp_period import attach_pp_period_for_slot
     from ptlive.roster.rules import ALL_SLOTS, eligible_for_slot, pp_for_slot
+    from ptlive.season_pp.rolling_store import season_has_precomputed_rows
 
     slot = slot.strip().upper()
     if slot not in ALL_SLOTS:
@@ -546,7 +477,8 @@ def builder_payload_for_slot(
     payload = copy.copy(base)
     cards = [dict(c) for c in base["cards"]]
     with pg.connection(cfg) as conn:
-        attach_pp_period_for_slot(conn, cards, season=season, slot=slot)
+        if not season_has_precomputed_rows(conn, season=season):
+            attach_pp_period_for_slot(conn, cards, season=season, slot=slot)
     for card in cards:
         card["eligible"] = eligible_for_slot(
             position_code=str(card.get("position_code") or ""),
@@ -564,15 +496,6 @@ def builder_payload_for_slot(
             ),
             2,
         )
-        card["pp_for_slot_1d"] = round(
-            pp_for_slot(
-                slot=slot,
-                pp_bat=float(card.get("pp_bat_1d") or 0),
-                pp_sp=float(card.get("pp_sp_1d") or 0),
-                pp_rp=float(card.get("pp_rp_1d") or 0),
-            ),
-            2,
-        )
     payload["cards"] = cards
     return payload
 
@@ -582,9 +505,7 @@ def invalidate_builder_cache(*, season: int | None = None) -> None:
         if season is None:
             _builder_cache.clear()
         else:
-            keys = [k for k in _builder_cache if k[0] == season]
-            for key in keys:
-                del _builder_cache[key]
+            _builder_cache.pop(season, None)
 
 
 def fetch_daily_game_lines(

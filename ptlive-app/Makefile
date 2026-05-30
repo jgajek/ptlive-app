@@ -40,7 +40,7 @@ sync-h2h: ## Rebuild H2H matchup percentile grid (requires Savant data)
 	$(COMPOSE) build api
 	$(COMPOSE) run --rm api python -m ptlive.h2h.precompute
 
-sync-season-pp: ## Precompute season PP summaries from player_game_lines
+sync-season-pp: ## Precompute season + rolling period PP from player_game_lines
 	$(COMPOSE) run --rm api python -m ptlive.season_pp.precompute
 
 sync-savant-daily: ## Background loop: Savant sync every 24h (compose profile sync-daily)

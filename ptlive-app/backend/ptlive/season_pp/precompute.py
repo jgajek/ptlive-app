@@ -15,7 +15,7 @@ from ptlive.api.player_pp_history import (
 )
 from ptlive.config import AppConfig
 from ptlive.db import pg
-from ptlive.season_pp import store
+from ptlive.season_pp import rolling_period, store
 
 
 def load_season_lines_by_mlbam(conn: Any, *, season: int) -> dict[int, list[tuple[Any, Any]]]:
@@ -77,6 +77,9 @@ def run_season_pp_precompute(
             rows=summary_rows,
             computed_at=computed_at,
         )
+        rolling = rolling_period.run_rolling_period_precompute(
+            conn, season=season, computed_at=computed_at
+        )
 
     players = len(lines_by_mlbam)
     return {
@@ -85,6 +88,7 @@ def run_season_pp_precompute(
         "players_with_lines": players,
         "rows_upserted": inserted,
         "deleted_previous": deleted,
+        "rolling_period": rolling,
         "computed_at": computed_at,
     }
 

@@ -36,7 +36,6 @@ import {
 } from "../utils/rosterRules";
 
 export type PoolCardRow = RosterBuilderCard & {
-  pp_for_slot_1d: number;
   pp_for_slot: number;
 };
 
@@ -219,10 +218,9 @@ function sortValue(
   row: PoolCardRow,
   key: SortKey,
   slot: RosterSlot,
-  scoringSlateDate?: string | null,
 ): number | null {
   if (key === "pp_7d") {
-    return scoringSlateDate != null ? row.pp_for_slot_1d : row.pp_for_slot;
+    return row.pp_for_slot;
   }
   if (key === "thebatx_pp") return batxPpForRow(row, slot);
   if (key === "rotowire_pp_sp") return statNum(row.rotowire_pp_sp);
@@ -685,8 +683,8 @@ export function RosterCardPoolTable({
         if (sortDesc) cmp = -cmp;
       } else {
         cmp = compareSort(
-          sortValue(a, sortKey, selectedSlot, scoringSlateDate),
-          sortValue(b, sortKey, selectedSlot, scoringSlateDate),
+          sortValue(a, sortKey, selectedSlot),
+          sortValue(b, sortKey, selectedSlot),
           sortDesc,
         );
       }
