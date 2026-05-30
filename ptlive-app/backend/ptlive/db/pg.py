@@ -51,22 +51,34 @@ def start_sync_run(conn: Any, sync_kind: str) -> UUID:
 
 def fail_stale_sync_runs(conn: Any, *, max_age_minutes: int = 20) -> int:
     """Mark orphaned ``running`` rows failed (e.g. API crash or hung job)."""
+    msg = "Sync run timed out or was interrupted before completion"
+    finished = _iso_now()
+    n = 0
     with conn.cursor() as cur:
         cur.execute(
             """
             update sync_runs set
               status = 'failed',
               finished_at = %s,
-              error_message = coalesce(
-                error_message,
-                'Sync run timed out or was interrupted before completion'
-              )
+              error_message = coalesce(error_message, %s)
             where status = 'running'
               and started_at < now() - (%s * interval '1 minute')
             """,
-            (_iso_now(), max_age_minutes),
+            (finished, msg, max_age_minutes),
         )
-        n = cur.rowcount
+        n += cur.rowcount
+        cur.execute(
+            """
+            update integration_sync_runs set
+              status = 'failed',
+              finished_at = %s,
+              error_message = coalesce(error_message, %s)
+            where status = 'running'
+              and started_at < now() - (%s * interval '1 minute')
+            """,
+            (finished, msg, max_age_minutes),
+        )
+        n += cur.rowcount
     conn.commit()
     return n
 

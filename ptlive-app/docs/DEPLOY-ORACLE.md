@@ -59,6 +59,18 @@ PTLIVE_API_CORS=https://ptlive.ttplabs.net
 
 Cert data persists in Docker volumes `caddy_data` / `caddy_config`.
 
+### Cloudflare + Let's Encrypt
+
+If `ptlive.ttplabs.net` is **proxied** (orange cloud), HTTP-01 validation hits Cloudflare first. You need either:
+
+1. **DNS only** (grey cloud) on the `ptlive` A record → `40.233.81.230`, with Oracle ingress **TCP 80 + 443** open to the VM, or
+2. **Cloudflare Origin Certificate** installed in Caddy instead of automatic LE (keep proxy on), or
+3. Pause proxy briefly while Caddy obtains the first LE cert.
+
+ACME errors like `522` / `525` in browser usually mean Cloudflare cannot reach the origin on 80/443 — fix firewall + proxy mode, then `docker compose … up -d --force-recreate caddy`.
+
+Caddyfile env vars use `{$PTLIVE_DOMAIN}` syntax (not `{env.PTLIVE_DOMAIN}`).
+
 ## Deploy from laptop
 
 ```bash
@@ -136,6 +148,34 @@ make sync
 ```
 
 Open **http://localhost:8080** — no Caddy, no TLS, no prod compose file.
+
+## Database transfer (recommended for first VM setup)
+
+Your laptop Postgres already has cards, boxscores, Savant, H2H, etc. Copy it to the VM instead of re-syncing everything on 1 GB RAM:
+
+```bash
+cd ptlive-app
+make db-push
+# or: ./scripts/db-push-to-vm.sh
+```
+
+This:
+
+1. `pg_dump` from local `db` container (~266 MB DB → compressed archive)
+2. `scp` to the VM
+3. Drops/recreates remote `ptlive` DB and `pg_restore`
+4. Starts `api`, `web`, and `caddy`
+
+Requires local `make up` (db running) and remote Postgres up (`db` service). Re-run after major local data changes.
+
+**Typical first-time order:**
+
+```bash
+make deploy      # images + code on VM
+make db-push     # full database
+```
+
+Code-only updates later: `make deploy` only (migrations run on existing data).
 
 ## Troubleshooting HTTPS
 

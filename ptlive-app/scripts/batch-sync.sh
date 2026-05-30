@@ -31,6 +31,13 @@ usage() {
 
 cd "$APP_DIR"
 
+if [[ -f "$APP_DIR/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$APP_DIR/.env"
+  set +a
+fi
+
 exec 9>"$LOCK"
 if ! flock -n 9; then
   log "SKIP ${JOB}: another batch job holds ${LOCK}"
@@ -66,7 +73,8 @@ case "$JOB" in
     ;;
   h2h)
     stop_app
-    "${COMPOSE[@]}" run --rm api python -m ptlive.h2h.precompute
+    # Prod compose caps api at 384M; H2H needs ~400MB+ in-process. Use base compose only.
+    docker compose -f docker-compose.yml run --rm --no-deps api python -m ptlive.h2h.precompute
     start_app
     ;;
   *)

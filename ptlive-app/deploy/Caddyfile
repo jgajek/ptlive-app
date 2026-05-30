@@ -1,11 +1,10 @@
 # Production TLS termination (Oracle VM only).
 # Requires PTLIVE_DOMAIN in .env — Let's Encrypt needs a real DNS name, not a bare IP.
-# Caddy obtains and renews certificates automatically (HTTP-01 on port 80).
 
 {
-	email {env.PTLIVE_ACME_EMAIL}
+	email {$PTLIVE_ACME_EMAIL}
 }
 
-{env.PTLIVE_DOMAIN} {
+{$PTLIVE_DOMAIN} {
 	reverse_proxy web:80
 }

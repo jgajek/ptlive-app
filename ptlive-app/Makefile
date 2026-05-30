@@ -1,4 +1,4 @@
-.PHONY: up down build logs migrate sync sync-boxscores sync-season sync-savant sync-h2h sync-savant-daily seed shell-db ps deploy
+.PHONY: up down build logs migrate sync sync-boxscores sync-season sync-savant sync-h2h sync-savant-daily seed shell-db ps deploy db-push
 
 COMPOSE := docker compose
 SYNC := $(COMPOSE) --profile sync run --rm sync
@@ -54,3 +54,6 @@ ps:
 
 deploy: ## Build on laptop, push git + docker load on Oracle VM
 	bash scripts/deploy.sh
+
+db-push: ## Dump local Postgres and restore on Oracle VM
+	bash scripts/db-push-to-vm.sh

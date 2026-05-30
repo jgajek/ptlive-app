@@ -51,6 +51,14 @@ public_url() {
 }
 
 cd "$APP_DIR"
+
+if [[ -f "$APP_DIR/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$APP_DIR/.env"
+  set +a
+fi
+
 ensure_env
 
 if [[ ! -f "$IMAGE_TAR" ]]; then
@@ -67,8 +75,10 @@ log "Pulling postgres:16-alpine and caddy:2-alpine (if needed)"
 log "Starting Postgres"
 "${COMPOSE[@]}" up -d db
 
-log "Running migrations"
-"${COMPOSE[@]}" run --rm migrate
+log "Running migrations (skipped rows already applied if DB came from db-push-to-vm.sh)"
+if ! "${COMPOSE[@]}" run --rm migrate; then
+  log "WARN: migrate failed on empty/partial DB — run ./scripts/db-push-to-vm.sh from laptop"
+fi
 
 log "Starting api + web + caddy (HTTPS on 443)"
 "${COMPOSE[@]}" up -d api web caddy
