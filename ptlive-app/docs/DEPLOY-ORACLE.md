@@ -28,8 +28,8 @@ ssh ptlive
 cp ~/pt-live/ptlive-app/deploy/.env.prod.example ~/pt-live/ptlive-app/.env
 # Already set: ptlive.ttplabs.net / admin@ttplabs.net — edit only if those change
 
-# Optional: install cron jobs
-crontab -e   # paste from deploy/cron.example
+# Optional: install batch sync timers (America/New_York)
+sudo deploy/install-batch-timers.sh
 ```
 
 ## HTTPS (Caddy + Let's Encrypt)
@@ -118,19 +118,23 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
 
 Postgres: `shared_buffers=64MB`, `max_connections=25`, API pool `PTLIVE_PG_POOL_MAX=8`.
 
-## Batch sync (cron)
+## Batch sync (systemd timers)
 
 ```bash
 ./scripts/batch-sync.sh hub        # MLB hub sync
 ./scripts/batch-sync.sh boxscores  # live boxscores
 ./scripts/batch-sync.sh season-pp  # season PP summaries (after boxscores)
 ./scripts/batch-sync.sh savant     # Savant leaderboards
-./scripts/batch-sync.sh h2h        # H2H grid precompute
+./scripts/batch-sync.sh h2h        # H2H grid precompute (manual)
 ```
 
-Jobs are serialized with `flock`. For Savant/season-pp on 1 GB RAM, cron sets `PTLIVE_BATCH_STOP_APP=1` to stop api/web during the job (Caddy stays up).
+Jobs are serialized with `flock`. For Savant/season-pp on 1 GB RAM, timers set `PTLIVE_BATCH_STOP_APP=1` to stop api/web during the job (Caddy stays up).
 
-Install on the VM: `crontab /home/ubuntu/pt-live/ptlive-app/deploy/cron.example`
+Install on the VM (true **America/New_York** scheduling, DST-safe — do **not** use user crontab; VM cron ignores `CRON_TZ`):
+
+```bash
+sudo /home/ubuntu/pt-live/ptlive-app/deploy/install-batch-timers.sh
+```
 
 | Time (ET) | Job |
 |-----------|-----|
@@ -146,7 +150,7 @@ Install on the VM: `crontab /home/ubuntu/pt-live/ptlive-app/deploy/cron.example`
 | Path | Content |
 |------|---------|
 | `/home/ubuntu/pt-live-deploy.log` | git checkout + vm-deploy |
-| `/home/ubuntu/pt-live-batch.log` | cron batch jobs |
+| `/home/ubuntu/pt-live-batch.log` | batch sync jobs (timestamps ET) |
 | `docker compose … logs caddy` | TLS / ACME issues |
 
 ## Local dev (unchanged)
@@ -194,7 +198,7 @@ make sync-season-pp      # local only
 make season-pp-push      # precompute locally + load table on VM
 ```
 
-On the VM, schedule nightly refresh via `deploy/cron.example` (`batch-sync.sh season-pp` after boxscores).
+On the VM, schedule nightly refresh via `deploy/install-batch-timers.sh` (`batch-sync.sh season-pp` at 04:00 ET after boxscores).
 
 ## Troubleshooting HTTPS
 

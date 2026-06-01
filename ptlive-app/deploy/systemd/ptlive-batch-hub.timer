@@ -1,0 +1,10 @@
+[Unit]
+Description=PT Live hub sync daily at 06:00 America/New_York
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 America/New_York
+Persistent=true
+Unit=ptlive-batch-hub.service
+
+[Install]
+WantedBy=timers.target

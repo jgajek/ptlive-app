@@ -1,28 +1,21 @@
 # PT Live batch jobs on the Oracle VM.
-# Times are America/New_York (handles DST). VM system clock stays UTC.
 #
-# Install:
-#   ssh ptlive 'crontab deploy/cron.example'   # from repo root on VM, or:
-#   crontab /home/ubuntu/pt-live/ptlive-app/deploy/cron.example
+# IMPORTANT: Ubuntu cron on the VM ignores CRON_TZ in user crontabs, so these
+# cron lines fire at UTC wall times, not Eastern. Use systemd timers instead:
 #
-# Logs: /home/ubuntu/pt-live-batch.log
-# Jobs serialize via flock in scripts/batch-sync.sh (do not schedule overlapping jobs).
-
-CRON_TZ=America/New_York
-PTLIVE_APP=/home/ubuntu/pt-live/ptlive-app
-PTLIVE_BATCH_STOP_APP=1
-
-# Live boxscores for scoring slate (03:30 ET)
-30 3 * * * cd $PTLIVE_APP && ./scripts/batch-sync.sh boxscores >>/home/ubuntu/pt-live-batch.log 2>&1
-
-# Season + rolling period PP from boxscores (04:00 ET; after boxscores)
-0 4 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh season-pp >>/home/ubuntu/pt-live-batch.log 2>&1
-
-# MLB hub sync — rosters, transactions (06:00 ET)
-0 6 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh hub >>/home/ubuntu/pt-live-batch.log 2>&1
-
-# Savant leaderboards (06:20 ET; after hub — flock prevents overlap)
-20 6 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh savant >>/home/ubuntu/pt-live-batch.log 2>&1
-
+#   sudo /home/ubuntu/pt-live/ptlive-app/deploy/install-batch-timers.sh
+#
+# That installs OnCalendar=… America/New_York timers (handles DST) and removes
+# this crontab. Logs: /home/ubuntu/pt-live-batch.log (timestamps in ET).
+#
+# Legacy cron schedule (do not install — kept for reference only):
+# CRON_TZ=America/New_York   # not honored by VM cron
+# PTLIVE_APP=/home/ubuntu/pt-live/ptlive-app
+# PTLIVE_BATCH_STOP_APP=1
+# 30 3 * * *  boxscores   (intended 03:30 ET)
+# 0  4 * * *  season-pp   (intended 04:00 ET)
+# 0  6 * * *  hub         (intended 06:00 ET)
+# 20 6 * * *  savant      (intended 06:20 ET)
+#
 # H2H matchup grid (manual only — run when Savant data changes):
 #   ./scripts/batch-sync.sh h2h

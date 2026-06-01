@@ -1,0 +1,17 @@
+[Unit]
+Description=PT Live batch sync: savant
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/pt-live/ptlive-app
+Environment=PTLIVE_APP_DIR=/home/ubuntu/pt-live/ptlive-app
+Environment=PTLIVE_BATCH_LOG=/home/ubuntu/pt-live-batch.log
+Environment=PTLIVE_BATCH_STOP_APP=1
+ExecStart=/home/ubuntu/pt-live/ptlive-app/scripts/batch-sync.sh savant
+
+[Install]
+WantedBy=multi-user.target

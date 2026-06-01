@@ -1,0 +1,10 @@
+[Unit]
+Description=PT Live Savant sync daily at 06:20 America/New_York
+
+[Timer]
+OnCalendar=*-*-* 06:20:00 America/New_York
+Persistent=true
+Unit=ptlive-batch-savant.service
+
+[Install]
+WantedBy=timers.target

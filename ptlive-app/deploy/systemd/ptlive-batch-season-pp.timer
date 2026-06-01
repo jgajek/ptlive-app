@@ -1,0 +1,10 @@
+[Unit]
+Description=PT Live season PP daily at 04:00 America/New_York
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 America/New_York
+Persistent=true
+Unit=ptlive-batch-season-pp.service
+
+[Install]
+WantedBy=timers.target

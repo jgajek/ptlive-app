@@ -1,0 +1,10 @@
+[Unit]
+Description=PT Live boxscores daily at 03:30 America/New_York
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 America/New_York
+Persistent=true
+Unit=ptlive-batch-boxscores.service
+
+[Install]
+WantedBy=timers.target

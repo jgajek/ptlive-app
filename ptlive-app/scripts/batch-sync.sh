@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Serialized batch jobs for the Oracle VM (cron). Uses flock so jobs never overlap.
+# Serialized batch jobs for the Oracle VM (systemd timers or manual). Uses flock
+# so jobs never overlap.
 #
 # Usage (on VM, from ptlive-app/):
 #   ./scripts/batch-sync.sh hub
@@ -8,19 +9,22 @@
 #   ./scripts/batch-sync.sh savant
 #   ./scripts/batch-sync.sh h2h
 #
+# Scheduled runs: deploy/install-batch-timers.sh (America/New_York, DST-safe).
+#
 # Env:
-#   PTLIVE_BATCH_STOP_APP=1   stop api/web before savant or h2h (frees RAM)
+#   PTLIVE_BATCH_STOP_APP=1   stop api/web before season-pp, savant, or h2h (frees RAM)
 
 set -euo pipefail
 
 APP_DIR="${PTLIVE_APP_DIR:-/home/ubuntu/pt-live/ptlive-app}"
 LOCK="${PTLIVE_BATCH_LOCK:-/tmp/ptlive-batch.lock}"
 LOG="${PTLIVE_BATCH_LOG:-/home/ubuntu/pt-live-batch.log}"
+LOG_TZ="${PTLIVE_BATCH_LOG_TZ:-America/New_York}"
 JOB="${1:-}"
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.prod.yml)
 
 log() {
-  echo "[$(date -Is)] $*" | tee -a "$LOG"
+  echo "[$(TZ="$LOG_TZ" date -Is)] $*" | tee -a "$LOG"
 }
 
 usage() {
