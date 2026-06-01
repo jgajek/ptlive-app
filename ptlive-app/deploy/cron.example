@@ -23,3 +23,6 @@ PTLIVE_BATCH_STOP_APP=1
 
 # Savant leaderboards (06:20 ET; after hub — flock prevents overlap)
 20 6 * * * cd $PTLIVE_APP && PTLIVE_BATCH_STOP_APP=$PTLIVE_BATCH_STOP_APP ./scripts/batch-sync.sh savant >>/home/ubuntu/pt-live-batch.log 2>&1
+
+# H2H matchup grid (manual only — run when Savant data changes):
+#   ./scripts/batch-sync.sh h2h

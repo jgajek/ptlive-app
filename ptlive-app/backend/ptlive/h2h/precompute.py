@@ -76,26 +76,14 @@ def compute_matchup_grid(
     return hitter_ids, pitcher_ids, rates_by_pair, pcts_by_pair
 
 
-def delete_season_rows(conn: Any, *, season: int) -> int:
-    with conn.cursor() as cur:
-        cur.execute(
-            "delete from h2h_matchup_percentiles where season = %s",
-            (season,),
-        )
-        deleted = cur.rowcount
-    conn.commit()
-    return deleted
-
-
-def upsert_matchup_rows(
-    conn: Any,
+def _build_matchup_row_values(
     *,
     season: int,
     pcts_by_pair: dict[tuple[int, int], dict[str, float | None]],
     rates_by_pair: dict[tuple[int, int], dict[str, float | None]],
     computed_at: str,
     savant_sync_run_id: UUID | None = None,
-) -> int:
+) -> list[tuple[Any, ...]]:
     rows: list[tuple[Any, ...]] = []
     for (hid, pid), pcts in pcts_by_pair.items():
         metrics_json = {
@@ -116,29 +104,46 @@ def upsert_matchup_rows(
                 str(savant_sync_run_id) if savant_sync_run_id else None,
             )
         )
+    return rows
 
-    if not rows:
-        return 0
 
+def replace_season_matchup_rows(
+    conn: Any,
+    *,
+    season: int,
+    pcts_by_pair: dict[tuple[int, int], dict[str, float | None]],
+    rates_by_pair: dict[tuple[int, int], dict[str, float | None]],
+    computed_at: str,
+    savant_sync_run_id: UUID | None = None,
+) -> tuple[int, int]:
+    """Replace the season partition in one transaction (avoids empty grid on failure)."""
+    rows = _build_matchup_row_values(
+        season=season,
+        pcts_by_pair=pcts_by_pair,
+        rates_by_pair=rates_by_pair,
+        computed_at=computed_at,
+        savant_sync_run_id=savant_sync_run_id,
+    )
     with conn.cursor() as cur:
-        psycopg2.extras.execute_values(
-            cur,
-            """
-            insert into h2h_matchup_percentiles (
-              season, hitter_mlbam_id, pitcher_mlbam_id,
-              metrics, matchup_rates, computed_at, savant_sync_run_id
-            ) values %s
-            on conflict (season, hitter_mlbam_id, pitcher_mlbam_id) do update set
-              metrics = excluded.metrics,
-              matchup_rates = excluded.matchup_rates,
-              computed_at = excluded.computed_at,
-              savant_sync_run_id = excluded.savant_sync_run_id
-            """,
-            rows,
-            page_size=500,
+        cur.execute(
+            "delete from h2h_matchup_percentiles where season = %s",
+            (season,),
         )
+        deleted = cur.rowcount
+        if rows:
+            psycopg2.extras.execute_values(
+                cur,
+                """
+                insert into h2h_matchup_percentiles (
+                  season, hitter_mlbam_id, pitcher_mlbam_id,
+                  metrics, matchup_rates, computed_at, savant_sync_run_id
+                ) values %s
+                """,
+                rows,
+                page_size=500,
+            )
     conn.commit()
-    return len(rows)
+    return deleted, len(rows)
 
 
 def run_h2h_precompute(
@@ -168,8 +173,7 @@ def run_h2h_precompute(
             batters, pitchers, league_means
         )
 
-        deleted = delete_season_rows(conn, season=season)
-        inserted = upsert_matchup_rows(
+        deleted, inserted = replace_season_matchup_rows(
             conn,
             season=season,
             pcts_by_pair=pcts_by_pair,

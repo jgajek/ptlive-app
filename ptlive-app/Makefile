@@ -33,7 +33,7 @@ sync-boxscores: ## Yesterday + today boxscores
 sync-season: ## Full season boxscore backfill (slow)
 	$(SYNC) --boxscores-season
 
-sync-savant: ## Baseball Savant player Statcast leaderboards (+ H2H matchup grid)
+sync-savant: ## Baseball Savant player Statcast leaderboards
 	$(SYNC_SAVANT)
 
 sync-h2h: ## Rebuild H2H matchup percentile grid (requires Savant data)

@@ -79,7 +79,8 @@ case "$JOB" in
     ;;
   h2h)
     stop_app
-    # Prod compose caps api at 384M; H2H needs ~400MB+ in-process. Use base compose only.
+    # Do NOT add docker-compose.prod.yml here: prod caps api at 384M and H2H needs ~400MB+.
+    # OOM after delete would wipe h2h_matchup_percentiles for the season.
     docker compose -f docker-compose.yml run --rm --no-deps api python -m ptlive.h2h.precompute
     start_app
     ;;

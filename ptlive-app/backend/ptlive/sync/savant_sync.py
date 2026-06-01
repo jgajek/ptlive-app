@@ -72,22 +72,6 @@ def finish_integration_run(
     conn.commit()
 
 
-def update_integration_run_metadata(
-    conn: Any,
-    run_id: UUID,
-    *,
-    metadata: dict[str, Any],
-) -> None:
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            update integration_sync_runs set metadata = %s where id = %s
-            """,
-            (psycopg2.extras.Json(metadata), str(run_id)),
-        )
-    conn.commit()
-
-
 def upsert_team_stats(
     conn: Any,
     *,
@@ -280,26 +264,6 @@ def run_savant_sync(season: int | None = None, *, sync_kind: str = "full") -> di
                 rows_pitching=n_pit,
                 metadata=dict(meta),
             )
-            h2h_meta: dict[str, Any]
-            try:
-                from ptlive.h2h.precompute import run_h2h_precompute
-
-                print(f"H2H: precomputing matchup grid for {season}…")
-                h2h_meta = run_h2h_precompute(
-                    season=season,
-                    savant_sync_run_id=run_id,
-                    cfg=cfg,
-                )
-                meta["h2h_precompute"] = h2h_meta
-                print(
-                    f"H2H: {h2h_meta.get('pairs', 0)} pairs "
-                    f"({h2h_meta.get('status', '?')})"
-                )
-            except Exception as h2h_exc:
-                h2h_meta = {"status": "failed", "error": str(h2h_exc)}
-                meta["h2h_precompute"] = h2h_meta
-                print(f"H2H precompute failed (Savant sync still OK): {h2h_exc}", file=sys.stderr)
-            update_integration_run_metadata(conn, run_id, metadata=meta)
             return {
                 "status": "success",
                 "run_id": str(run_id),
@@ -310,7 +274,6 @@ def run_savant_sync(season: int | None = None, *, sync_kind: str = "full") -> di
                     "team_batter": n_team_bat,
                     "team_pitcher": n_team_pit,
                 },
-                "h2h_precompute": h2h_meta,
             }
         except Exception as exc:
             finish_integration_run(
