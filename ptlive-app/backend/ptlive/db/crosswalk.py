@@ -46,6 +46,33 @@ def clear_manual_rows(conn: Any) -> int:
     return n
 
 
+def load_crosswalk_manual_rows(conn: Any) -> list[CrosswalkRow]:
+    with conn.cursor() as cur:
+        try:
+            cur.execute(
+                """
+                select brefid, mlbam_id
+                from public.player_id_crosswalk_manual
+                """
+            )
+            rows = cur.fetchall()
+        except Exception as exc:
+            if getattr(exc, "pgcode", None) == "42P01":
+                conn.rollback()
+                return []
+            raise
+    return [
+        CrosswalkRow(
+            brefid=str(brefid),
+            mlbam_id=int(mlbam_id),
+            name_first=None,
+            name_last=None,
+            source="manual",
+        )
+        for brefid, mlbam_id in rows
+    ]
+
+
 def upsert_manual_rows(conn: Any, pairs: list[CrosswalkRow]) -> int:
     if not pairs:
         return 0

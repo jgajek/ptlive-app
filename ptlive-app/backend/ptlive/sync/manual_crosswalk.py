@@ -89,6 +89,20 @@ def load_crosswalk_brefs(conn: Any) -> set[str]:
         return {str(r[0]) for r in cur.fetchall()}
 
 
+def load_hub_players_by_name(conn: Any) -> dict[str, list[tuple[int, str]]]:
+    """All hub players grouped by normalized full name."""
+    with conn.cursor() as cur:
+        cur.execute("select mlbam_id, full_name from players")
+        rows = cur.fetchall()
+    by_name: dict[str, list[tuple[int, str]]] = {}
+    for mlbam_id, full_name in rows:
+        key = normalize_match_name(str(full_name or ""))
+        if not key:
+            continue
+        by_name.setdefault(key, []).append((int(mlbam_id), str(full_name or "")))
+    return by_name
+
+
 def propose_manual_crosswalk_for_live_cards(
     conn: Any,
     *,
@@ -96,6 +110,7 @@ def propose_manual_crosswalk_for_live_cards(
 ) -> tuple[list[CrosswalkRow], list[str]]:
     cards = load_cards_missing_crosswalk(conn, season=season)
     players = load_roster_players(conn)
+    hub_by_name = load_hub_players_by_name(conn)
     existing_brefs = load_crosswalk_brefs(conn)
 
     by_name: dict[str, list[RosterPlayer]] = {}
@@ -109,6 +124,23 @@ def propose_manual_crosswalk_for_live_cards(
         key = _card_name_key(card.first_name, card.last_name)
         name_hits = by_name.get(key, [])
         if not name_hits:
+            hub_hits = hub_by_name.get(key, [])
+            if len(hub_hits) == 1:
+                mlbam_id, _full = hub_hits[0]
+                if card.brefid in existing_brefs:
+                    notes.append(f"{card.brefid}: already in crosswalk")
+                    continue
+                matched.append(
+                    CrosswalkRow(
+                        brefid=card.brefid,
+                        mlbam_id=mlbam_id,
+                        name_first=card.first_name or None,
+                        name_last=card.last_name or None,
+                        source="manual",
+                    )
+                )
+                existing_brefs.add(card.brefid)
+                continue
             notes.append(f"{card.brefid}: no roster player for name '{key}'")
             continue
 
@@ -119,8 +151,25 @@ def propose_manual_crosswalk_for_live_cards(
         ]
         if not team_hits:
             teams = sorted({p.team_abbreviation or "?" for p in name_hits})
+            hub_hits = hub_by_name.get(key, [])
+            if len(hub_hits) == 1:
+                mlbam_id, _full = hub_hits[0]
+                if card.brefid in existing_brefs:
+                    notes.append(f"{card.brefid}: already in crosswalk")
+                    continue
+                matched.append(
+                    CrosswalkRow(
+                        brefid=card.brefid,
+                        mlbam_id=mlbam_id,
+                        name_first=card.first_name or None,
+                        name_last=card.last_name or None,
+                        source="manual",
+                    )
+                )
+                existing_brefs.add(card.brefid)
+                continue
             notes.append(
-                f"{card.brefid}: name matched {len(name_hits)} player(s) "
+                f"{card.brefid}: name matched {len(name_hits)} roster player(s) "
                 f"but none on franchise {card.franchise!r} (teams: {', '.join(teams)})"
             )
             continue

@@ -36,6 +36,10 @@ def rebuild_crosswalk(conn: Any, cfg: AppConfig) -> dict[str, Any]:
     manual_pairs, notes = propose_manual_crosswalk_for_live_cards(
         conn, season=cfg.mlb_season
     )
+    manual_by_bref = {p.brefid: p for p in manual_pairs}
+    for row in crosswalk_db.load_crosswalk_manual_rows(conn):
+        manual_by_bref[row.brefid] = row
+    manual_pairs = list(manual_by_bref.values())
     manual_rows = crosswalk_db.upsert_manual_rows(conn, manual_pairs)
     players_inserted = crosswalk_db.ensure_players_from_crosswalk(conn)
     summary = crosswalk_db.crosswalk_summary(conn, season=cfg.mlb_season)
